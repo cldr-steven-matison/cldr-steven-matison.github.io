@@ -1,5 +1,6 @@
 ---
 title:  "Cloudera AI November Release"
+excerpt: "The Cloudera AI November release delivers major upgrades across Workbench, Registry, and Inference services, focusing on enhanced operational visibility and tighter security governance. Key features include real-time replica monitoring for Inference, certified model hub filtering, and automated TLS lifecycle management for Workbench. This update also adds support for Kubernetes 1.35 on EKS and AKS, alongside region-aware Azure infrastructure provisioning."
 header:
   teaser: "/assets/images/cloudera_ai_inference.png"
 categories:

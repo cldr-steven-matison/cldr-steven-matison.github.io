@@ -1,5 +1,6 @@
 ---
 title:  "Cloudera Flow Management Migration Tool 7.1.0"
+excerpt: "The Data in Motion Team announces the General Availability of Cloudera Flow Management Flow Migration Tool 7.1.0. This release supports migrating versioned flows from Cloudera Flow Management 2.1.7 Service Packs 4 and 5 to Cloudera Flow Management 4.13.0 on Cloudera on premises. It enables automated migration of NiFi 1 flows to NiFi 2 flows to save time and effort."
 header:
   teaser: "/assets/images/nifi-logo.png"
 categories:
