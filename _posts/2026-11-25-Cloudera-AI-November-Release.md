@@ -36,9 +36,6 @@ This release delivers major upgrades across Cloudera AI Workbench, Cloudera AI R
 
 - Cloudera AI Inference: [Datasheet](https://www.cloudera.com/content/dam/www/marketing/resources/datasheets/cloudera-ai-inference-datasheet.pdf.landing.html)
 
-© 2026 Cloudera, Inc. All rights reserved.  
-[Terms & Conditions](https://www.cloudera.com/legal/terms-and-conditions.html) \| [Privacy Policy and Data Policy](https://www.cloudera.com/legal/policies.html)
-
 ---
 
 ## {{ page.title }}
