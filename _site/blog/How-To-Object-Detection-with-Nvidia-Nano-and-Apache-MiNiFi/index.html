@@ -1,0 +1,1614 @@
+<!doctype html>
+<!--
+  Minimal Mistakes Jekyll Theme 4.24.0 by Michael Rose
+  Copyright 2013-2020 Michael Rose - mademistakes.com | @mmistakes
+  Free for personal and commercial use under the MIT license
+  https://github.com/mmistakes/minimal-mistakes/blob/master/LICENSE
+-->
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- begin _includes/seo.html --><title>How To: Object Detection with Nvidia Nano and Apache MiNiFi - Cloudera Solutions Engineer</title>
+<meta name="description" content="Object detection inside a MiNiFi C++ agent on the CPU, from a folder of images to dashcam video, a Kubernetes pod under Edge Flow Manager, a Jetson Orin Nano, and a live X stream.">
+
+
+  <meta name="author" content="Steven Matison">
+  
+  <meta property="article:author" content="Steven Matison">
+  
+
+
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Cloudera Solutions Engineer">
+<meta property="og:title" content="How To: Object Detection with Nvidia Nano and Apache MiNiFi">
+<meta property="og:url" content="https://cldr-steven-matison.github.io/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/">
+
+
+  <meta property="og:description" content="Object detection inside a MiNiFi C++ agent on the CPU, from a folder of images to dashcam video, a Kubernetes pod under Edge Flow Manager, a Jetson Orin Nano, and a live X stream.">
+
+
+
+  <meta property="og:image" content="https://cldr-steven-matison.github.io/assets/images/minifi-od-teaser.jpg">
+
+
+
+
+
+  <meta property="article:published_time" content="2026-12-07T00:00:00-05:00">
+
+
+
+
+
+  
+
+  
+
+
+<link rel="canonical" href="https://cldr-steven-matison.github.io/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/">
+
+
+
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    
+      "@type": "Person",
+      "name": "Steven Matison",
+      "url": "https://cldr-steven-matison.github.io/"
+    
+  }
+</script>
+
+
+
+
+
+
+
+<!-- end _includes/seo.html -->
+
+
+
+  <link href="/feed.xml" type="application/atom+xml" rel="alternate" title="Cloudera Solutions Engineer Feed">
+
+
+<!-- https://t.co/dKP3o1e -->
+
+<script>
+  document.documentElement.className = document.documentElement.className.replace(/\bno-js\b/g, '') + ' js ';
+</script>
+
+<!-- For all browsers -->
+<link rel="stylesheet" href="/assets/css/main.css">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css"></noscript>
+
+
+
+    <!-- start custom head snippets -->
+
+<!-- insert favicons. use https://realfavicongenerator.net/ -->
+
+<!-- Dark theme color-scheme hint (native form controls, scrollbars) -->
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1117">
+
+<!-- Modern font stack: Inter (UI/body) + JetBrains Mono (code) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+<!-- end custom head snippets -->
+
+  </head>
+
+  <body class="layout--single wide">
+    <nav class="skip-links">
+  <ul>
+    <li><a href="#site-nav" class="screen-reader-shortcut">Skip to primary navigation</a></li>
+    <li><a href="#main" class="screen-reader-shortcut">Skip to content</a></li>
+    <li><a href="#footer" class="screen-reader-shortcut">Skip to footer</a></li>
+  </ul>
+</nav>
+
+    <!-- ===== SRM terminal chrome: matrix rain + tron grid + CRT + boot screen ===== -->
+<canvas id="matrix" aria-hidden="true"></canvas>
+<div class="grid-floor" aria-hidden="true"></div>
+
+<div id="boot" aria-hidden="true">
+  <div id="bootlog"></div>
+  <div id="srmlogo">
+    <pre id="asciiart"></pre>
+    <div class="tagline">Steven R. Matison // Systems Online</div>
+  </div>
+</div>
+
+<div class="crt" aria-hidden="true"></div>
+
+<script>
+(function(){
+  /* ---------- Matrix rain (always on, behind content) ---------- */
+  var c=document.getElementById('matrix'),x=c.getContext('2d'),cols,drops;
+  var chars="01".split("");
+  function resize(){c.width=innerWidth;c.height=innerHeight;
+    cols=Math.floor(c.width/14);drops=new Array(cols).fill(1);}
+  resize();addEventListener('resize',resize);
+  function draw(){
+    x.fillStyle="rgba(5,7,10,0.08)";x.fillRect(0,0,c.width,c.height);
+    x.font="14px 'Share Tech Mono',monospace";
+    for(var i=0;i<cols;i++){
+      var ch=chars[Math.floor(Math.random()*chars.length)],y=drops[i]*14;
+      x.fillStyle=Math.random()>0.975?"#00f0ff":"#00ff41";
+      x.fillText(ch,i*14,y);
+      if(y>c.height&&Math.random()>0.975)drops[i]=0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw,55);
+
+  /* ---------- Boot sequence (once per session) ---------- */
+  var ASCII=
+  "  ███████╗ ██████╗ ███╗   ███╗\n"+
+  "  ██╔════╝ ██╔══██╗████╗ ████║\n"+
+  "  ███████╗ ██████╔╝██╔████╔██║\n"+
+  "  ╚════██║ ██╔══██╗██║╚██╔╝██║\n"+
+  "  ███████║ ██║  ██║██║ ╚═╝ ██║\n"+
+  "  ╚══════╝ ╚═╝  ╚═╝╚═╝     ╚═╝";
+  var LINES=[
+    {t:"SRM BIOS v2.6.26 (c) Matison Systems",c:""},
+    {t:"Detecting hardware...............",c:"ok",s:"[ OK ]"},
+    {t:"CPU: Apache NiFi Quad-Core @ 4.2GHz",c:""},
+    {t:"MEM: 640K conventional... 65536K extended [ OK ]",c:"ok"},
+    {t:"Mounting /dev/cdp ...............",c:"ok",s:"[ OK ]"},
+    {t:"Loading modules: kafka minifi k8s iceberg",c:""},
+    {t:"Establishing edge-to-core link..",c:"warn",s:"[ WARN ]"},
+    {t:"  retrying secure channel......",c:"ok",s:"[ OK ]"},
+    {t:"Starting matrix daemon..........",c:"ok",s:"[ OK ]"},
+    {t:"Authenticating user: srm........",c:"ok",s:"[ OK ]"},
+    {t:"",c:""},
+    {t:"SYSTEM READY. Launching interface_",c:"ok"}
+  ];
+  var boot=document.getElementById('boot'),log=document.getElementById('bootlog'),
+      logo=document.getElementById('srmlogo'),art=document.getElementById('asciiart'),
+      timers=[];
+
+  function skip(){ boot.classList.add('done'); }
+
+  // Respect reduced-motion and session replay
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seen;
+  try { seen = sessionStorage.getItem('srm_booted'); } catch(e){ seen = null; }
+
+  if (seen || reduce){ skip(); return; }
+  try { sessionStorage.setItem('srm_booted','1'); } catch(e){}
+
+  document.body.classList.add('booting');
+  var i=0;
+  function typeLine(){
+    if(i>=LINES.length){ timers.push(setTimeout(showLogo,250)); return; }
+    var L=LINES[i++], cls=L.c?' class="'+L.c+'"':'',
+        status=L.s?'  <span'+cls+'>'+L.s+'</span>':'';
+    log.innerHTML+='<span'+cls+'>'+L.t+'</span>'+status+'\n';
+    timers.push(setTimeout(typeLine,55+Math.random()*70));
+  }
+  function showLogo(){
+    log.innerHTML+='<span class="cursor"></span>';
+    logo.classList.add('show');
+    var n=0;(function step(){art.textContent=ASCII.slice(0,n);n+=10;
+      if(n<=ASCII.length)timers.push(setTimeout(step,10));})();
+    timers.push(setTimeout(finish,1300));
+  }
+  function finish(){ boot.classList.add('done'); document.body.classList.remove('booting'); }
+
+  // Safety net: never trap the user if something stalls
+  timers.push(setTimeout(finish,4000));
+  timers.push(setTimeout(typeLine,200));
+})();
+</script>
+
+    
+
+<div class="masthead">
+  <div class="masthead__inner-wrap">
+    <div class="masthead__menu">
+      <nav id="site-nav" class="greedy-nav">
+        
+          <a class="site-logo" href="/"><img src="/assets/cloudera-newco-logo.png" alt="Cloudera Solutions Engineer"></a>
+        
+        <ul class="visible-links">
+<li class="masthead__menu-item">
+              <a href="/blog/">Blog</a>
+            </li>
+<li class="masthead__menu-item">
+              <a href="/about/">About</a>
+            </li>
+<li class="masthead__menu-item">
+              <a href="/repos/">Repos</a>
+            </li>
+</ul>
+        
+        <button class="search__toggle" type="button">
+          <span class="visually-hidden">Toggle search</span>
+          <i class="fas fa-search"></i>
+        </button>
+        
+        <button class="greedy-nav__toggle hidden" type="button">
+          <span class="visually-hidden">Toggle menu</span>
+          <div class="navicon"></div>
+        </button>
+        <ul class="hidden-links hidden"></ul>
+      </nav>
+    </div>
+  </div>
+</div>
+
+
+    <div class="initial-content">
+      
+
+
+
+
+
+<div id="main" role="main">
+  
+  <div class="sidebar sticky">
+  
+
+
+<div itemscope itemtype="https://schema.org/Person" class="h-card">
+
+  
+    <div class="author__avatar">
+      <a href="https://cldr-steven-matison.github.io/">
+        <img src="/assets/images/SRM.png" alt="Steven Matison" itemprop="image" class="u-photo">
+      </a>
+    </div>
+  
+
+  <div class="author__content">
+    <h3 class="author__name p-name" itemprop="name">
+      <a class="u-url" rel="me" href="https://cldr-steven-matison.github.io/" itemprop="url">Steven Matison</a>
+    </h3>
+    
+      <div class="author__bio p-note" itemprop="description">
+        <p>Helping enterprises master real-time data orchestration with Cloudera solutions.</p>
+
+      </div>
+    
+  </div>
+
+  <div class="author__urls-wrapper">
+    <button class="btn btn--inverse">Follow</button>
+    <ul class="author__urls social-icons">
+      
+        <li itemprop="homeLocation" itemscope itemtype="https://schema.org/Place">
+          <i class="fas fa-fw fa-map-marker-alt" aria-hidden="true"></i> <span itemprop="name" class="p-locality">Florida</span>
+        </li>
+      
+
+      
+        
+          
+        
+          
+            <li><a href="https://www.linkedin.com/in/steven-matison/" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fas fa-fw fa-link" aria-hidden="true"></i><span class="label">LinkedIn</span></a></li>
+          
+        
+          
+            <li><a href="https://twitter.com/StevenMatison" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fab fa-fw fa-twitter-square" aria-hidden="true"></i><span class="label">Twitter</span></a></li>
+          
+        
+          
+        
+          
+            <li><a href="https://github.com/cldr-steven-matison/" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fab fa-fw fa-github" aria-hidden="true"></i><span class="label">GitHub</span></a></li>
+          
+        
+          
+        
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+  <li>
+    <a href="https://community.cloudera.com/t5/user/viewprofilepage/user-id/95503" itemprop="sameAs" rel="nofollow noopener noreferrer me"><img src="/assets/images/Cloudera-C-Logo.svg" class="cloudera-icon-small" alt="Cloudera Logo">Cloudera</a>
+  </li>
+    </ul>
+  </div>
+</div>
+
+  
+  </div>
+
+
+
+  <article class="page h-entry" itemscope itemtype="https://schema.org/CreativeWork">
+    <meta itemprop="headline" content="How To: Object Detection with Nvidia Nano and Apache MiNiFi">
+    <meta itemprop="description" content="Object detection inside a MiNiFi C++ agent on the CPU, from a folder of images to dashcam video, a Kubernetes pod under Edge Flow Manager, a Jetson Orin Nano, and a live X stream.">
+    <meta itemprop="datePublished" content="2026-12-07T00:00:00-05:00">
+    
+
+    <div class="page__inner-wrap">
+      
+        <header>
+          <h1 id="page-title" class="page__title p-name" itemprop="headline">
+            <a href="https://cldr-steven-matison.github.io/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/" class="u-url" itemprop="url">How To: Object Detection with Nvidia Nano and Apache MiNiFi
+</a>
+          </h1>
+          
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          31 minute read
+        
+      </span>
+    
+    
+      
+        </p>
+<p class="page__date">
+          <strong><i class="fas fa-fw fa-calendar-alt" aria-hidden="true"></i> Updated:</strong> 
+          <time datetime="2026-12-07T00:00:00-05:00">
+            December 07, 2026
+          </time>
+        </p>
+      
+    
+  
+
+
+        </header>
+      
+
+      <section class="page__content e-content" itemprop="text">
+        
+        <p>When MiNiFi C++ 2.26.09 came out with object detection built into the agent, I already had a Jetson Orin Nano on my desk streaming dashcam video to X with a Hailo-8 drawing the boxes. So the question was easy. Can the MiNiFi agent score the same frames on the CPU, and can I get it from a laptop test all the way to a live stream? In this blog I am going to show how I did it, in the order I did it, and how you can run each piece yourself. It starts with one agent drawing boxes on a folder of JPEGs and ends with the agent’s results running along the bottom of a live X broadcast.</p>
+
+<p class="notice--info"><img class="emoji" title=":information_source:" alt=":information_source:" src="https://github.githubassets.com/images/icons/emoji/unicode/2139.png" height="20" width="20"> <strong>Release and demo repo.</strong> The 2.26.09 release is covered in my <a href="https://cldr-steven-matison.github.io/release/cloudera-edge-management-c-agent-2.26.09/">release post</a>. Everything this post uses past the first leg is in the <a href="https://github.com/cldr-steven-matison/MiNiFi-C-Object-Detection">MiNiFi-C-Object-Detection</a> repo. The four object detection components are Technical Preview.</p>
+
+<h2 id="how-it-started-a-hailo-8-on-the-jetson">How it started: a Hailo-8 on the Jetson</h2>
+
+<p>Before any of the MiNiFi work, I put a Hailo-8 in the M.2 slot of my Jetson Orin Nano (the build itself is in <a href="https://cldr-steven-matison.github.io/blog/Hacking-The-Jetson/">Hacking The Jetson</a>) and started playing my car’s dashcam clips through it. The recorder is the Corvette Performance Data Recorder, and it burns speed, gear, G-force and RPM right into every frame. The Hailo runs yolov8s in 21 to 28 ms on the chip, and the Jetson draws the boxes, encodes x264 at 720p and 30 fps and sends it to X. That app became <a href="https://github.com/steven-matison/NanoStream">NanoStream</a>, and it comes back at the end of this post.</p>
+
+<p><img src="/assets/images/minifi-od-hailo-stream.jpg" alt="A NanoStream frame from the dashcam: the Hailo-8 top band with counters for person, car, truck, bus, bike, light, sign, other and plate, orange and blue boxes with label chips on a pickup truck, two cars and traffic lights, and the solid health panel top left"></p>
+
+<p>The first night it was set up I left it streaming overnight: <a href="https://x.com/i/broadcasts/2XyJJZNoQEznpB">the first run on X</a>. A few days later I did a six hour run with a live mic on it: <a href="https://x.com/i/broadcasts/2YRnOLVRKPzXmz">the six hour Hailo run</a>. That run is where I found out the encoder is the one piece X can see restart. It died twice under a load of 8, and X showed gaps of 16 and 10 seconds. X drops a source after about 10 seconds, so the encoder got its own always-on process, the keeper.</p>
+
+<p>The first problem showed up in the detection counts. The detector read the recorder’s own overlay as objects. On one 9.6 minute clip, sampled at one frame a second, it counted 61 kites and 12 clocks. Those are the G-force marker and the gear ring. Blacking out those three zones before inference took them down to 4 and 1. Keep that in mind, because the same mask shows up again in Leg 2.</p>
+
+<p>Then 2.26.09 shipped <code class="language-plaintext highlighter-rouge">TractModelService</code>, <code class="language-plaintext highlighter-rouge">DetectObject</code> and <code class="language-plaintext highlighter-rouge">ClassifyImage</code>, which run an ONNX model inside the agent on the CPU. I wanted the same dashcam frames scored there, so I built it up one leg at a time.</p>
+
+<h2 id="before-you-start">Before you start</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>You need</th>
+      <th> </th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A Linux box</td>
+      <td>Ubuntu 24.04, x86_64. On a Mac or Windows PC, use an Ubuntu 24.04 VM or WSL2.</td>
+    </tr>
+    <tr>
+      <td>Disk</td>
+      <td>about 3 GB free, most of it the Python environment that builds the model</td>
+    </tr>
+    <tr>
+      <td>Network</td>
+      <td>archive.cloudera.com, pypi.org, download.pytorch.org, github.com</td>
+    </tr>
+    <tr>
+      <td>Credentials</td>
+      <td>your Cloudera Edge Management (CEM) archive username and password. They are not your support portal login.</td>
+    </tr>
+    <tr>
+      <td>Python</td>
+      <td>python3 with <code class="language-plaintext highlighter-rouge">python3-venv</code> for the model build (3.10 to 3.12), plus <code class="language-plaintext highlighter-rouge">curl</code> and <code class="language-plaintext highlighter-rouge">libpython3.12t64</code>
+</td>
+    </tr>
+    <tr>
+      <td>Time</td>
+      <td>about 15 minutes for Leg 1</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The agent comes from the CEM archive at <code class="language-plaintext highlighter-rouge">archive.cloudera.com/p/cem-agents/2.26.09/</code>, build <code class="language-plaintext highlighter-rouge">b42</code>. You need two tarballs per architecture, the agent and the extra extensions.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Arch</th>
+      <th>Base</th>
+      <th>Extra extensions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>x86_64</td>
+      <td><code class="language-plaintext highlighter-rouge">nifi-minifi-cpp-2.26.09-b42-bin-linux.tar.gz</code></td>
+      <td><code class="language-plaintext highlighter-rouge">nifi-minifi-cpp-2.26.09-b42-extra-extensions-linux.tar.gz</code></td>
+    </tr>
+    <tr>
+      <td>aarch64</td>
+      <td><code class="language-plaintext highlighter-rouge">nifi-minifi-cpp-2.26.09-b42-bin-linux-arm64.tar.gz</code></td>
+      <td><code class="language-plaintext highlighter-rouge">nifi-minifi-cpp-2.26.09-b42-extra-extensions-linux-arm64.tar.gz</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The two x86_64 files are about 48 MB and 14 MB. The download page only lists an RPM for ARM64, but the arm64 tarball is in the archive too, at <code class="language-plaintext highlighter-rouge">redhat8arm64/yum/tars/nifi-minifi-cpp/nifi-minifi-cpp-2.26.09-b42-bin-linux-arm64.tar.gz</code> under the same 2.26.09 folder (54.8 MB). The object detection components live in <code class="language-plaintext highlighter-rouge">libminifi_tensor.so</code>. On aarch64 it’s already in the base tarball. On x86_64 it’s only in the extra extensions, so Leg 1 copies those in.</p>
+
+<h2 id="splitting-the-yolov8-model-for-detectobject">Splitting the YOLOv8 model for DetectObject</h2>
+
+<p>A stock YOLOv8 ONNX export has one output, <code class="language-plaintext highlighter-rouge">output0</code>, with shape <code class="language-plaintext highlighter-rouge">[1,84,8400]</code>. That’s 80 class scores and 4 box values for each of 8,400 candidate boxes, and the boxes are in pixels of the 640 by 640 input. DetectObject wants scores and boxes in two separate output tensors (<code class="language-plaintext highlighter-rouge">Box output index</code> has to differ from <code class="language-plaintext highlighter-rouge">Score output index</code>), and it wants the boxes scaled between 0 and 1.</p>
+
+<p>So I wrote <code class="language-plaintext highlighter-rouge">split_yolo_outputs.py</code>. With <code class="language-plaintext highlighter-rouge">--normalize 640</code> it adds a Transpose and two Slices to the exported graph, and the result is <code class="language-plaintext highlighter-rouge">scores [1,8400,80]</code> and <code class="language-plaintext highlighter-rouge">boxes [1,8400,4]</code> divided by 640. Under onnxruntime it gives the same answers as the original model. If you leave <code class="language-plaintext highlighter-rouge">--normalize</code> off, most boxes come back clamped to <code class="language-plaintext highlighter-rouge">1.0</code> and you get every box squeezed against one edge or corner. Leg 1 builds this model in one step.</p>
+
+<h2 id="leg-1-a-folder-of-images">Leg 1: A Folder of Images</h2>
+
+<p>This is the smallest setup that shows detection working. You drop JPEGs in a folder, the agent finds the objects in each one, draws a box around each and writes the annotated image to a second folder. There is no video, no Edge Flow Manager and no Kubernetes here.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>~/minifi-od/in/*.jpg
+   -&gt; GetFile           picks up each new image
+   -&gt; DetectObject      runs YOLOv8s (through TractModelService), writes the boxes to an attribute
+   -&gt; DrawBoundingBox   draws those boxes onto the image
+   -&gt; PutFile           ~/minifi-od/out/&lt;same file name&gt;.jpg
+
+anything that fails  -&gt; PutFile ~/minifi-od/failed/
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">TractModelService</code> is a controller service that loads the ONNX model file once and runs it for DetectObject. Everything below runs as your normal user except the one <code class="language-plaintext highlighter-rouge">sudo apt-get</code>. Run it in order, in one terminal, so <code class="language-plaintext highlighter-rouge">$DEMO</code> and the other variables stay set.</p>
+
+<h3 id="install-the-os-packages">Install the OS packages</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>apt-get update
+<span class="nb">sudo </span>apt-get <span class="nb">install</span> <span class="nt">-y</span> python3 python3-venv curl libpython3.12t64
+</code></pre></div></div>
+
+<p>The agent’s Python extension loads the shared <code class="language-plaintext highlighter-rouge">libpython3.12</code> library at startup, even though this flow has no Python processor in it. Ubuntu’s <code class="language-plaintext highlighter-rouge">python3</code> package doesn’t install that library and <code class="language-plaintext highlighter-rouge">libpython3.12t64</code> does. Without it the agent stops at startup with <code class="language-plaintext highlighter-rouge">Failed to find libpython path</code>.</p>
+
+<h3 id="make-the-demo-folders">Make the demo folders</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">export </span><span class="nv">DEMO</span><span class="o">=</span><span class="nv">$HOME</span>/minifi-od
+<span class="nb">mkdir</span> <span class="nt">-p</span> <span class="nv">$DEMO</span>/downloads <span class="nv">$DEMO</span>/minifi <span class="nv">$DEMO</span>/models <span class="nv">$DEMO</span>/in <span class="nv">$DEMO</span>/out <span class="nv">$DEMO</span>/failed
+</code></pre></div></div>
+
+<h3 id="download-the-agent">Download the agent</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd</span> <span class="nv">$DEMO</span>/downloads
+<span class="nv">URL</span><span class="o">=</span>https://archive.cloudera.com/p/cem-agents/2.26.09/ubuntu24/apt/tars/nifi-minifi-cpp
+<span class="nv">BASE</span><span class="o">=</span>nifi-minifi-cpp-2.26.09-b42-bin-linux.tar.gz
+<span class="nv">EXTRA</span><span class="o">=</span>nifi-minifi-cpp-2.26.09-b42-extra-extensions-linux.tar.gz
+<span class="nb">read</span> <span class="nt">-p</span> <span class="s2">"CEM archive user: "</span> CEM_USER
+<span class="nb">read</span> <span class="nt">-s</span> <span class="nt">-p</span> <span class="s2">"CEM archive password: "</span> CEM_PASS<span class="p">;</span> <span class="nb">echo
+</span>curl <span class="nt">-fL</span> <span class="nt">-u</span> <span class="s2">"</span><span class="nv">$CEM_USER</span><span class="s2">:</span><span class="nv">$CEM_PASS</span><span class="s2">"</span> <span class="nt">-O</span> <span class="s2">"</span><span class="nv">$URL</span><span class="s2">/</span><span class="nv">$BASE</span><span class="s2">"</span>
+curl <span class="nt">-fL</span> <span class="nt">-u</span> <span class="s2">"</span><span class="nv">$CEM_USER</span><span class="s2">:</span><span class="nv">$CEM_PASS</span><span class="s2">"</span> <span class="nt">-O</span> <span class="s2">"</span><span class="nv">$URL</span><span class="s2">/</span><span class="nv">$EXTRA</span><span class="s2">"</span>
+<span class="nb">ls</span> <span class="nt">-lh</span>
+</code></pre></div></div>
+
+<p>You should see two <code class="language-plaintext highlighter-rouge">.tar.gz</code> files, about 48 MB and 14 MB. If either one is a few hundred bytes the login failed, and <code class="language-plaintext highlighter-rouge">cat</code> on the file will show you the error page.</p>
+
+<h3 id="install-the-agent-with-the-extra-extensions">Install the agent with the extra extensions</h3>
+
+<p>Next I unpack the agent and copy every library from the extra extensions file into the agent’s <code class="language-plaintext highlighter-rouge">extensions/</code> folder. Use <code class="language-plaintext highlighter-rouge">cp -P</code> so the symbolic links stay links. <code class="language-plaintext highlighter-rouge">minifi_native.so</code> in the extra package is a symlink, and without it Python processors won’t load.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd</span> <span class="nv">$DEMO</span>
+<span class="nb">tar</span> <span class="nt">-xzf</span> downloads/<span class="nv">$BASE</span> <span class="nt">-C</span> minifi <span class="nt">--strip-components</span><span class="o">=</span>1
+<span class="nb">mkdir</span> <span class="nt">-p</span> /tmp/minifi-extra
+<span class="nb">tar</span> <span class="nt">-xzf</span> downloads/<span class="nv">$EXTRA</span> <span class="nt">-C</span> /tmp/minifi-extra
+find /tmp/minifi-extra <span class="nt">-name</span> <span class="s1">'*.so*'</span> <span class="se">\(</span> <span class="nt">-type</span> f <span class="nt">-o</span> <span class="nt">-type</span> l <span class="se">\)</span> <span class="nt">-exec</span> <span class="nb">cp</span> <span class="nt">-Pf</span> <span class="o">{}</span> minifi/extensions/ <span class="se">\;</span>
+<span class="nb">rm</span> <span class="nt">-rf</span> /tmp/minifi-extra
+<span class="nb">ls </span>minifi/extensions | <span class="nb">grep</span> <span class="nt">-i</span> tensor
+</code></pre></div></div>
+
+<p>The last command has to print <code class="language-plaintext highlighter-rouge">libminifi_tensor.so</code>. If it prints nothing, the copy failed and DetectObject won’t exist. You don’t need to set anything for Edge Flow Manager here. C2 is how the agent talks to it, and the agent ships with C2 off.</p>
+
+<h3 id="build-the-model">Build the model</h3>
+
+<p>This is the split from the section above, as commands.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3 <span class="nt">-m</span> venv <span class="nv">$DEMO</span>/venv
+<span class="nv">$DEMO</span>/venv/bin/pip <span class="nb">install </span>torch torchvision <span class="nt">--index-url</span> https://download.pytorch.org/whl/cpu
+<span class="nv">$DEMO</span>/venv/bin/pip <span class="nb">install</span> <span class="s2">"ultralytics&gt;=8.3,&lt;8.4"</span> onnx onnxslim onnxruntime
+<span class="nb">cd</span> <span class="nv">$DEMO</span>/models
+<span class="nv">$DEMO</span>/venv/bin/yolo <span class="nb">export </span><span class="nv">model</span><span class="o">=</span>yolov8s.pt <span class="nv">format</span><span class="o">=</span>onnx <span class="nv">imgsz</span><span class="o">=</span>640 <span class="nv">opset</span><span class="o">=</span>17 <span class="nv">simplify</span><span class="o">=</span>True
+<span class="nv">REPO</span><span class="o">=</span>https://raw.githubusercontent.com/cldr-steven-matison/MiNiFi-C-Object-Detection/main
+curl <span class="nt">-fsSLO</span> <span class="nv">$REPO</span>/models/split_yolo_outputs.py
+<span class="nv">$DEMO</span>/venv/bin/python split_yolo_outputs.py yolov8s.onnx yolov8s-split-norm.onnx <span class="nt">--normalize</span> 640
+</code></pre></div></div>
+
+<p>The CPU index on the first <code class="language-plaintext highlighter-rouge">pip install</code> keeps it from pulling about 3 GB of GPU libraries you don’t need. <code class="language-plaintext highlighter-rouge">yolo export</code> downloads <code class="language-plaintext highlighter-rouge">yolov8s.pt</code> on its own and writes <code class="language-plaintext highlighter-rouge">yolov8s.onnx</code>. The last command should print:</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>yolov8s-split-norm.onnx: scores [1,8400,80], boxes [1,8400,4] /640.0
+</code></pre></div></div>
+
+<p>The agent only ever uses <code class="language-plaintext highlighter-rouge">yolov8s-split-norm.onnx</code>. The Python environment is only there for this build.</p>
+
+<h3 id="write-the-flow">Write the flow</h3>
+
+<p>The flow is one file, <code class="language-plaintext highlighter-rouge">config.yml</code>, in the agent’s <code class="language-plaintext highlighter-rouge">conf/</code> folder. Paste the whole block as is. The <code class="language-plaintext highlighter-rouge">sed</code> line swaps <code class="language-plaintext highlighter-rouge">@DEMO@</code> for your real folder, and the last line reads the file back and prints <code class="language-plaintext highlighter-rouge">5</code> if the YAML indentation made it through.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cat</span> <span class="o">&gt;</span> <span class="nv">$DEMO</span>/minifi/conf/config.yml <span class="o">&lt;&lt;</span><span class="sh">'</span><span class="no">EOF</span><span class="sh">'
+MiNiFi Config Version: 3
+Flow Controller:
+  name: object-detection-basic
+Processors:
+- name: get-images
+  id: 70dbfbba-2542-5716-bee4-4fdde7be0bf2
+  class: GetFile
+  scheduling strategy: TIMER_DRIVEN
+  scheduling period: 1 sec
+  auto-terminated relationships list: []
+  Properties:
+    Input Directory: '@DEMO@/in'
+    File Filter: '.*</span><span class="se">\.</span><span class="sh">jpg'
+    Minimum File Age: 2 sec
+    Batch Size: '10'
+    Recurse Subdirectories: 'false'
+- name: detect
+  id: 294f9564-b985-5c58-824b-18548c51a058
+  class: DetectObject
+  scheduling strategy: TIMER_DRIVEN
+  scheduling period: 0 sec
+  auto-terminated relationships list: []
+  Properties:
+    Tract model service: yolo
+    Target width: '640'
+    Target height: '640'
+    Resize mode: Letterbox
+    Letterbox pad value: '0.447'
+    Resize filter: Bilinear
+    Color format: RGB
+    Tensor shape format: CHW
+    Mean: '0.0'
+    Standard Deviation: '255.0'
+    Pixel divisor: '1.0'
+    Score output index: '0'
+    Box output index: '1'
+    Box format: Cxcywh
+    Score activation: None
+    Confidence Threshold: '0.35'
+    IoU Threshold: '0.45'
+    Output attribute name: detections
+- name: draw
+  id: 5d344ba4-201d-5381-b97e-93f171dcf767
+  class: DrawBoundingBox
+  scheduling strategy: TIMER_DRIVEN
+  scheduling period: 0 sec
+  auto-terminated relationships list: []
+  Properties:
+    Bounding boxes: </span><span class="k">${</span><span class="nv">detections</span><span class="k">}</span><span class="sh">
+    Line color: '#76B900'
+    Line thickness: '3'
+- name: put-annotated
+  id: 9da9ed25-5395-55f1-9a8f-2793c9668f04
+  class: PutFile
+  scheduling strategy: TIMER_DRIVEN
+  scheduling period: 0 sec
+  auto-terminated relationships list:
+  - success
+  Properties:
+    Directory: '@DEMO@/out'
+    Conflict Resolution Strategy: replace
+    Create Missing Directories: 'true'
+- name: put-failed
+  id: 04759419-b416-53c1-80a3-886c9c75544b
+  class: PutFile
+  scheduling strategy: TIMER_DRIVEN
+  scheduling period: 1 sec
+  auto-terminated relationships list:
+  - success
+  - failure
+  Properties:
+    Directory: '@DEMO@/failed'
+    Conflict Resolution Strategy: replace
+    Create Missing Directories: 'true'
+Controller Services:
+- name: yolo
+  id: bcc8b62c-5c1e-5ddb-a517-c6beba413d0e
+  class: TractModelService
+  Properties:
+    Model File Path: '@DEMO@/models/yolov8s-split-norm.onnx'
+    Model format: Onnx
+Connections:
+- name: get-images/success/detect
+  id: 5f6de6c5-e38e-57d6-98a5-e5033792cdc4
+  source id: 70dbfbba-2542-5716-bee4-4fdde7be0bf2
+  source relationship names:
+  - success
+  destination id: 294f9564-b985-5c58-824b-18548c51a058
+- name: detect/success/draw
+  id: 6b9ec6bc-a756-5f92-a797-74b77f7b18ba
+  source id: 294f9564-b985-5c58-824b-18548c51a058
+  source relationship names:
+  - success
+  destination id: 5d344ba4-201d-5381-b97e-93f171dcf767
+- name: draw/success/put-annotated
+  id: 920e0f39-713c-5e4a-b4cf-a1eee5e1adb9
+  source id: 5d344ba4-201d-5381-b97e-93f171dcf767
+  source relationship names:
+  - success
+  destination id: 9da9ed25-5395-55f1-9a8f-2793c9668f04
+- name: detect/failure/put-failed
+  id: cf829fb8-15db-5697-84d3-769a3faea57e
+  source id: 294f9564-b985-5c58-824b-18548c51a058
+  source relationship names:
+  - failure
+  destination id: 04759419-b416-53c1-80a3-886c9c75544b
+- name: draw/failure/put-failed
+  id: cd7b311b-6c90-5790-b04d-0674c12e00b9
+  source id: 5d344ba4-201d-5381-b97e-93f171dcf767
+  source relationship names:
+  - failure
+  destination id: 04759419-b416-53c1-80a3-886c9c75544b
+- name: put-annotated/failure/put-failed
+  id: 3b1f1c43-5c8e-5a0f-9d0e-8a7f6c2b9e14
+  source id: 9da9ed25-5395-55f1-9a8f-2793c9668f04
+  source relationship names:
+  - failure
+  destination id: 04759419-b416-53c1-80a3-886c9c75544b
+Remote Process Groups: []
+</span><span class="no">EOF
+</span><span class="nb">sed</span> <span class="nt">-i</span> <span class="s2">"s|@DEMO@|</span><span class="nv">$DEMO</span><span class="s2">|g"</span> <span class="nv">$DEMO</span>/minifi/conf/config.yml
+<span class="nb">grep</span> <span class="nt">-n</span> <span class="nt">-E</span> <span class="s2">"Directory|Model File Path"</span> <span class="nv">$DEMO</span>/minifi/conf/config.yml
+<span class="nb">cd</span> <span class="nv">$DEMO</span>/minifi/conf
+<span class="nv">$DEMO</span>/venv/bin/python <span class="nt">-c</span> <span class="s2">"import yaml; print(len(yaml.safe_load(open('config.yml'))['Processors']))"</span>
+</code></pre></div></div>
+
+<p>The <code class="language-plaintext highlighter-rouge">grep</code> should show four paths that all start with your home folder, like <code class="language-plaintext highlighter-rouge">/home/&lt;you&gt;/minifi-od/in</code>, and none of them should still say <code class="language-plaintext highlighter-rouge">@DEMO@</code>. The last line reads the file back as YAML and should print <code class="language-plaintext highlighter-rouge">5</code>, the number of processors. Anything else means the paste lost its indentation. If you’d rather clone than paste, the demo repo has the same flow as <code class="language-plaintext highlighter-rouge">conf/basic/config.yml</code>.</p>
+
+<p>Here is what the settings do. GetFile takes every <code class="language-plaintext highlighter-rouge">.jpg</code> in <code class="language-plaintext highlighter-rouge">in/</code> that is at least 2 seconds old, and removes it from <code class="language-plaintext highlighter-rouge">in/</code> as it goes. DetectObject letterboxes each image to 640 by 640 with grey bars, runs the model and keeps anything scored 0.35 or higher. It writes a list of <code class="language-plaintext highlighter-rouge">{class_id, confidence, x_min, y_min, x_max, y_max}</code> to the <code class="language-plaintext highlighter-rouge">detections</code> attribute, with coordinates from 0 to 1 and COCO class ids (0 is person, 2 is car, 5 is bus), and it sets <code class="language-plaintext highlighter-rouge">object.count</code>. DrawBoundingBox reads <code class="language-plaintext highlighter-rouge">${detections}</code> and draws a green box for each object. It draws boxes only, no names. Everything after GetFile runs at a 0 sec scheduling period. At the 1 second default, each processor takes one image per second no matter how fast the model is, and I’ll come back to that in Leg 2.</p>
+
+<h3 id="start-the-agent-and-check-the-log">Start the agent and check the log</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd</span> <span class="nv">$DEMO</span>/minifi
+./bin/minifi.sh run
+</code></pre></div></div>
+
+<p>The agent prints about ten lines naming its folders and then sits in the foreground of this terminal. Everything after that goes to a log file. Open a second terminal for the rest and set <code class="language-plaintext highlighter-rouge">DEMO</code> again there.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">export </span><span class="nv">DEMO</span><span class="o">=</span><span class="nv">$HOME</span>/minifi-od
+<span class="nb">grep</span> <span class="nt">-E</span> <span class="s2">"Enabling|</span><span class="se">\[</span><span class="s2">warning</span><span class="se">\]</span><span class="s2">|</span><span class="se">\[</span><span class="s2">error</span><span class="se">\]</span><span class="s2">"</span> <span class="nv">$DEMO</span>/minifi/logs/minifi-app.log
+</code></pre></div></div>
+
+<p>You should see two lines, <code class="language-plaintext highlighter-rouge">Enabling 1 controller services</code> and <code class="language-plaintext highlighter-rouge">Enabling yolo</code>, and no <code class="language-plaintext highlighter-rouge">[warning]</code> or <code class="language-plaintext highlighter-rouge">[error]</code> lines. Don’t stop at <code class="language-plaintext highlighter-rouge">Enabling yolo</code>. It gets logged even when the model fails to load, so a warning or error after it means the model didn’t load.</p>
+
+<h3 id="feed-it-images">Feed it images</h3>
+
+<p>Any JPEG works. The <code class="language-plaintext highlighter-rouge">ultralytics</code> package you installed for the model build ships two test photos, so I start with those.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cp</span> <span class="nv">$DEMO</span>/venv/lib/python3.12/site-packages/ultralytics/assets/<span class="k">*</span>.jpg <span class="nv">$DEMO</span>/in/
+<span class="nb">sleep </span>10
+<span class="nb">ls</span> <span class="nt">-l</span> <span class="nv">$DEMO</span>/in <span class="nv">$DEMO</span>/out <span class="nv">$DEMO</span>/failed
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">in/</code> should be empty because GetFile took both images, <code class="language-plaintext highlighter-rouge">out/</code> should have <code class="language-plaintext highlighter-rouge">bus.jpg</code> and <code class="language-plaintext highlighter-rouge">zidane.jpg</code>, and <code class="language-plaintext highlighter-rouge">failed/</code> should be empty. Open the two images in <code class="language-plaintext highlighter-rouge">out/</code>. <code class="language-plaintext highlighter-rouge">bus.jpg</code> should have five green boxes, one on the bus and one on each of the four people.</p>
+
+<p><img src="/assets/images/minifi-od-bus.jpg" alt="The ultralytics bus.jpg test photo after DetectObject and DrawBoundingBox: five thin green boxes, one around the whole blue city minibus and one around each of four people standing on the pavement in front of and beside it"></p>
+
+<p><code class="language-plaintext highlighter-rouge">zidane.jpg</code> should have three, on the two men and one tie.</p>
+
+<p><img src="/assets/images/minifi-od-zidane.jpg" alt="The ultralytics zidane.jpg test photo with three thin green boxes drawn by DrawBoundingBox, one around each of the two men and one around a tie"></p>
+
+<p>To run your own images, copy <code class="language-plaintext highlighter-rouge">.jpg</code> files into <code class="language-plaintext highlighter-rouge">$DEMO/in/</code>. The name has to end in lower-case <code class="language-plaintext highlighter-rouge">.jpg</code>. Each one lands in <code class="language-plaintext highlighter-rouge">out/</code> under the same name three or four seconds later, since GetFile waits until a file is 2 seconds old.</p>
+
+<h3 id="stopping-re-running-and-troubleshooting">Stopping, re-running and troubleshooting</h3>
+
+<p><code class="language-plaintext highlighter-rouge">Ctrl+C</code> in the agent’s terminal stops it, and <code class="language-plaintext highlighter-rouge">cd $DEMO/minifi &amp;&amp; ./bin/minifi.sh run</code> starts it again. Images leave <code class="language-plaintext highlighter-rouge">in/</code> as they’re processed, so copy them in again to re-run. <code class="language-plaintext highlighter-rouge">rm -rf $DEMO</code> removes everything this leg made.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>What you see</th>
+      <th>Why</th>
+      <th>Fix</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+<code class="language-plaintext highlighter-rouge">Failed to find libpython path</code> in the log, agent exits</td>
+      <td>the shared Python library is missing</td>
+      <td>redo <strong>Install the OS packages</strong>: <code class="language-plaintext highlighter-rouge">sudo apt-get install -y libpython3.12t64</code>
+</td>
+    </tr>
+    <tr>
+      <td>
+<code class="language-plaintext highlighter-rouge">ls $DEMO/minifi/extensions</code> has no <code class="language-plaintext highlighter-rouge">libminifi_tensor.so</code>
+</td>
+      <td>the extra extensions were not copied</td>
+      <td>redo <strong>Install the agent with the extra extensions</strong>. Both tarballs must be the full download, not an error page</td>
+    </tr>
+    <tr>
+      <td>
+<code class="language-plaintext highlighter-rouge">No Processor defined for DetectObject</code> in the log, agent exits</td>
+      <td>same as above</td>
+      <td>redo <strong>Install the agent with the extra extensions</strong>
+</td>
+    </tr>
+    <tr>
+      <td>
+<code class="language-plaintext highlighter-rouge">Could not enable yolo</code> in the log, after an <code class="language-plaintext highlighter-rouge">[error]</code> line that names the model file</td>
+      <td>wrong <code class="language-plaintext highlighter-rouge">Model File Path</code>, or the model is not built</td>
+      <td>check that <code class="language-plaintext highlighter-rouge">ls $DEMO/models/yolov8s-split-norm.onnx</code> lists the file, then redo the <code class="language-plaintext highlighter-rouge">sed</code> in <strong>Write the flow</strong>
+</td>
+    </tr>
+    <tr>
+      <td>images stay in <code class="language-plaintext highlighter-rouge">in/</code>
+</td>
+      <td>the name does not end in lower-case <code class="language-plaintext highlighter-rouge">.jpg</code> (<code class="language-plaintext highlighter-rouge">.JPG</code> and <code class="language-plaintext highlighter-rouge">.jpeg</code> are skipped), or the file is younger than 2 seconds, or the agent is not running</td>
+      <td>rename to <code class="language-plaintext highlighter-rouge">.jpg</code>, wait, check the agent’s terminal</td>
+    </tr>
+    <tr>
+      <td>images land in <code class="language-plaintext highlighter-rouge">failed/</code>
+</td>
+      <td>DetectObject or DrawBoundingBox rejected them</td>
+      <td>
+<code class="language-plaintext highlighter-rouge">grep -F "[warning]" $DEMO/minifi/logs/minifi-app.log</code> shows the reason, for example <code class="language-plaintext highlighter-rouge">The image format could not be determined</code> for a file that is not an image</td>
+    </tr>
+    <tr>
+      <td>boxes all squeezed to one edge or corner</td>
+      <td>the model was split without <code class="language-plaintext highlighter-rouge">--normalize 640</code>
+</td>
+      <td>redo the last command of <strong>Build the model</strong>, restart the agent</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>One naming note. The release notes call the third processor <code class="language-plaintext highlighter-rouge">DrawBoundingBoxes</code>, but the name <code class="language-plaintext highlighter-rouge">config.yml</code> needs is <code class="language-plaintext highlighter-rouge">DrawBoundingBox</code>, singular. The fourth component, <code class="language-plaintext highlighter-rouge">ClassifyImage</code>, labels a whole image with the top classes from a classification model, and Leg 2 uses it.</p>
+
+<h2 id="leg-2-video-from-a-dashcam">Leg 2: Video from a Dashcam</h2>
+
+<p>DetectObject and ClassifyImage take images, and 2.26.09 doesn’t have a processor that turns video into images. So I wrote one, <code class="language-plaintext highlighter-rouge">ExtractVideoFrames</code>. It’s a MiNiFi C++ Python processor in the native <code class="language-plaintext highlighter-rouge">minifi_native</code> style (<code class="language-plaintext highlighter-rouge">describe</code>, <code class="language-plaintext highlighter-rouge">onInitialize</code>, <code class="language-plaintext highlighter-rouge">onTrigger</code>). It has to be native style because one clip becomes many FlowFiles, and a <code class="language-plaintext highlighter-rouge">FlowFileTransform</code> can only return one. It opens the clip in place from ListFile’s <code class="language-plaintext highlighter-rouge">absolute.path</code> and <code class="language-plaintext highlighter-rouge">filename</code>, so a 400 MB clip never goes through the content repository. Its dependencies, <code class="language-plaintext highlighter-rouge">opencv-python-headless</code> and <code class="language-plaintext highlighter-rouge">numpy</code>, go in a <code class="language-plaintext highlighter-rouge">requirements.txt</code> next to it, and MiNiFi installs them into its own venv on first start.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ListFile(clips/*.mp4) -&gt; ExtractVideoFrames
+  -&gt; ClassifyImage (TractModelService "places")
+  -&gt; DetectObject  (TractModelService "yolo") -&gt; DrawBoundingBox -&gt; PutFile(out/)
+                  \-&gt; AttributesToJSON -&gt; UpdateAttribute(filename=&lt;frame&gt;.json) -&gt; PutFile(meta/)
+failure of every stage -&gt; its own PutFile(fail/&lt;stage&gt;/)
+</code></pre></div></div>
+
+<p>Everything the agent reads and writes lives under one work folder, <code class="language-plaintext highlighter-rouge">/tmp/minifi-detect/</code>. <code class="language-plaintext highlighter-rouge">clips/</code> holds the <code class="language-plaintext highlighter-rouge">.mp4</code> files ListFile watches, <code class="language-plaintext highlighter-rouge">out/</code> gets one annotated JPEG per sampled frame, <code class="language-plaintext highlighter-rouge">meta/</code> gets one JSON record per frame, and <code class="language-plaintext highlighter-rouge">fail/&lt;stage&gt;/</code> catches whatever a stage couldn’t process. Nothing in this flow listens on a port.</p>
+
+<h3 id="run-it-on-the-sample-clip">Run it on the sample clip</h3>
+
+<p>The repo has one 30 second clip from my dashcam, 1280 by 720 H.264 at about 30.5 fps, with the recorder’s overlay still burned in. Leg 1 already installed the OS packages. The repo’s staging script reads the two tarballs from <code class="language-plaintext highlighter-rouge">~/efm-binaries</code>, so copy the ones from Leg 1 there first. <code class="language-plaintext highlighter-rouge">make-models.sh</code> builds the three model files (the split YOLOv8s, the Places365 ResNet18 and its labels) into <code class="language-plaintext highlighter-rouge">models/build/</code>.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>git clone https://github.com/cldr-steven-matison/MiNiFi-C-Object-Detection.git <span class="o">&amp;&amp;</span> <span class="nb">cd </span>MiNiFi-C-Object-Detection
+<span class="nb">mkdir</span> <span class="nt">-p</span> ~/efm-binaries <span class="o">&amp;&amp;</span> <span class="nb">cp</span> <span class="nv">$DEMO</span>/downloads/<span class="k">*</span>.tar.gz ~/efm-binaries/
+bash models/make-models.sh                 <span class="c"># the three model files, into models/build/</span>
+bash scripts/stage.sh x86_64               <span class="c"># base + extra extensions, one minifi.tar.gz</span>
+bash scripts/install.sh ~/efm-binaries/staging/binaries/cpp/linux/2.26.09/minifi.tar.gz ~/minifi-cpp-2.26.09
+<span class="nv">MODELS_DIR</span><span class="o">=</span><span class="nv">$PWD</span>/models/build bash scripts/run-agent.sh conf ~/minifi-cpp-2.26.09     <span class="c"># foreground, C2 off</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">run-agent.sh</code> copies the models into the agent, fills in the flow’s <code class="language-plaintext highlighter-rouge">@MINIFI_HOME@</code> and <code class="language-plaintext highlighter-rouge">@WORK_DIR@</code> tokens, lays a C2-off drop-in and the Python processor over the agent, and runs it in the foreground. Stop the Leg 1 agent first. On the first start the agent builds its venv and installs the two packages, which takes about 20 seconds. Then from a second shell, in the clone, check the log, hand the agent the clip and run the check.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">grep</span> <span class="nt">-E</span> <span class="s2">"Enabling|</span><span class="se">\[</span><span class="s2">warning</span><span class="se">\]</span><span class="s2">|</span><span class="se">\[</span><span class="s2">error</span><span class="se">\]</span><span class="s2">"</span> ~/minifi-cpp-2.26.09/logs/minifi-app.log   <span class="c"># Enabling places, Enabling yolo, and no [warning] or [error]</span>
+<span class="nb">cp </span>sample/dashcam-street-30s.mp4 /tmp/minifi-detect/clips/
+bash scripts/check-run.sh                  <span class="c"># NOT YET while it works, PASS in about a minute</span>
+</code></pre></div></div>
+
+<p>At the default 1 frame per second the clip comes out to about 30 frames. The check passes when every frame has an annotated image and a JSON record and nothing is in <code class="language-plaintext highlighter-rouge">fail/</code>.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>annotated 30  json 30  failures 0
+boxes   car 68, person 4, truck 3, traffic light 1, bus 1
+scene   highway 26, residential_neighborhood 2, industrial_area 2
+PASS
+</code></pre></div></div>
+
+<p>Each JSON record has the clip, the frame, its time, the boxes and the scene. Here is the <code class="language-plaintext highlighter-rouge">scene</code> part of one frame, the top three Places365 labels with their confidences, plus the box count.</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nl">"scene"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+  </span><span class="p">{</span><span class="nl">"class_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">175</span><span class="p">,</span><span class="w"> </span><span class="nl">"confidence"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.478</span><span class="p">,</span><span class="w"> </span><span class="nl">"class_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"highway"</span><span class="p">},</span><span class="w">
+  </span><span class="p">{</span><span class="nl">"class_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">283</span><span class="p">,</span><span class="w"> </span><span class="nl">"confidence"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.102</span><span class="p">,</span><span class="w"> </span><span class="nl">"class_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"residential_neighborhood"</span><span class="p">},</span><span class="w">
+  </span><span class="p">{</span><span class="nl">"class_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">192</span><span class="p">,</span><span class="w"> </span><span class="nl">"confidence"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.082</span><span class="p">,</span><span class="w"> </span><span class="nl">"class_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"industrial_area"</span><span class="p">}</span><span class="w">
+</span><span class="p">]</span><span class="err">,</span><span class="w">
+</span><span class="nl">"object.count"</span><span class="p">:</span><span class="w"> </span><span class="s2">"6"</span><span class="w">
+</span></code></pre></div></div>
+
+<h3 id="the-first-field-test-and-the-overlay-again">The first field test, and the overlay again</h3>
+
+<p>Before the repo existed, my first field test of MiNiFi object detection was this flow in a Kubernetes dev pod, run twice on the first 60 seconds of one dashcam clip at 2 frames a second. Flow v1 needed no code. <code class="language-plaintext highlighter-rouge">ExecuteProcess</code> ran a script on a timer that called <code class="language-plaintext highlighter-rouge">ffmpeg -vf fps=2</code>, and <code class="language-plaintext highlighter-rouge">GetFile</code> picked up the frames. That’s the quickest way to try the detection components before writing any Python. Flow v2 is the <code class="language-plaintext highlighter-rouge">ExtractVideoFrames</code> flow above, with the recorder’s overlay masked.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>v1, ffmpeg into GetFile</th>
+      <th>v2, ExtractVideoFrames with the mask</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>frames in, annotated, JSON, failures</td>
+      <td>120, 120, 120, 0</td>
+      <td>123, 123, 123, 0</td>
+    </tr>
+    <tr>
+      <td>boxes</td>
+      <td>212</td>
+      <td>210</td>
+    </tr>
+    <tr>
+      <td>class 74, “clock”, on the gear ring</td>
+      <td>25</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The same overlay problem from the Hailo showed up here too. In v1 the gear ring came back as a clock 25 times.</p>
+
+<p><img src="/assets/images/minifi-od-hud-false-positives.jpg" alt="Flow v1 on a residential street: two pickup trucks and several small cars boxed in green, with the dashcam's own speed, gear ring, G-force and RPM overlay still on the picture and one box reaching down over the G-force readout"></p>
+
+<p><code class="language-plaintext highlighter-rouge">Mask HUD pdr</code> in <code class="language-plaintext highlighter-rouge">ExtractVideoFrames</code> blacks out the speed, the gear ring and the G and RPM band before the frame gets to the model, and you can see the black in the saved v2 picture.</p>
+
+<p><img src="/assets/images/minifi-od-hud-masked.jpg" alt="Flow v2 on a residential street: the dashcam overlay masked out as two black squares in the top corners, with a green box on a pickup truck at the left and a small box on a vehicle in a driveway at the right"></p>
+
+<p>The mask is on by default in the repo. For your own clean footage, regenerate the flow without it with <code class="language-plaintext highlighter-rouge">python3 flow/build_flow.py --mask none</code> and restart the agent. <code class="language-plaintext highlighter-rouge">--version v1</code> builds the no-code variant. The script needs PyYAML, either <code class="language-plaintext highlighter-rouge">pip install -r flow/requirements.txt</code> in a venv or <code class="language-plaintext highlighter-rouge">sudo apt-get install -y python3-yaml</code>.</p>
+
+<p class="notice--warning"><img class="emoji" title=":warning:" alt=":warning:" src="https://github.githubassets.com/images/icons/emoji/unicode/26a0.png" height="20" width="20"> <strong>The black mask throws off the scene model.</strong> In one cut, a residential street with palms read <code class="language-plaintext highlighter-rouge">home_theater</code> on 12 of 21 frames, because the black bands look like a letterboxed screen. In an offline test a mid-gray fill turned a garage cut into <code class="language-plaintext highlighter-rouge">garage</code> on 20 of 21 frames. That one is specific to my footage, and it’s another reason to use <code class="language-plaintext highlighter-rouge">--mask none</code> on clean video.</p>
+
+<h3 id="the-1-second-default-schedule">The 1 second default schedule</h3>
+
+<p>My first runs came in at exactly 1.000 seconds per frame, no matter how fast inference was. A MiNiFi C++ processor at the default 1 sec schedule takes one FlowFile per trigger, so any processor left at 1 sec caps the whole flow at one frame a second. In the repo’s flow everything from <code class="language-plaintext highlighter-rouge">classify</code> to the last PutFile runs at 0 sec, and only the failure sinks keep 1 sec. With that fixed, a pod with 6 CPUs and 3Gi scores a frame in 0.458 s, about 2.2 frames a second, across classify, detect, draw and both PutFiles.</p>
+
+<h3 id="classifyimage-and-the-scene-label">ClassifyImage and the scene label</h3>
+
+<p>For the scene label I used the CSAIL Places365 ResNet18. My first try was an ImageNet model, but ImageNet names objects, not places, and it called a street frame a water tower. Places365 names places like <code class="language-plaintext highlighter-rouge">highway</code>, <code class="language-plaintext highlighter-rouge">street</code> and <code class="language-plaintext highlighter-rouge">parking_garage_indoor</code>, which is what you want for a dashcam. Two settings matter. The export gives logits, so <code class="language-plaintext highlighter-rouge">Score activation</code> is <code class="language-plaintext highlighter-rouge">Softmax</code>. And <code class="language-plaintext highlighter-rouge">Output attribute name</code> has to be <code class="language-plaintext highlighter-rouge">scene</code>. If you leave it empty, ClassifyImage replaces the JPEG with its own JSON and <code class="language-plaintext highlighter-rouge">detect</code> never gets an image.</p>
+
+<p>Tract’s bilinear resize is antialiased, the same path PIL and torchvision take, which is how the model was trained. I checked Tract against onnxruntime on 62 frames, rebuilding each frame the agent saw, and the top-1 label agreed on 61. The one miss was a near tie between <code class="language-plaintext highlighter-rouge">wet_bar</code> at 0.190 and <code class="language-plaintext highlighter-rouge">kitchen</code> at 0.198. The script for that check is <code class="language-plaintext highlighter-rouge">tools/places_parity.py</code> in the repo.</p>
+
+<h2 id="leg-3-a-kubernetes-pod-and-the-efm-flow-designer">Leg 3: A Kubernetes Pod and the EFM Flow Designer</h2>
+
+<p>The same flow runs as a pod, and that pod can be enrolled in Edge Flow Manager and get its flow from the Designer. I don’t use the vendor image here. It’s x86_64 only and has no extra extensions, so it can’t run what the edge box runs. The repo builds its own image on <code class="language-plaintext highlighter-rouge">ubuntu:24.04</code> with python3.12 and a uid 1000 user, and the Deployment is limited to 6 CPU and 3Gi, the same as an 8 GB Orin Nano.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bash k8s/build.sh       <span class="c"># minifi-detect:2.26.09-b42, into minikube (MINIKUBE_PROFILE) or docker</span>
+bash k8s/apply.sh       <span class="c"># namespace minifi-detect, ConfigMap from conf/, Deployment minifi-detect-bench</span>
+<span class="nv">P</span><span class="o">=</span><span class="si">$(</span>kubectl <span class="nt">-n</span> minifi-detect get pod <span class="nt">-l</span> <span class="nv">app</span><span class="o">=</span>minifi-detect-bench <span class="nt">-o</span> name<span class="si">)</span>
+kubectl <span class="nt">-n</span> minifi-detect <span class="nb">exec</span> <span class="nv">$P</span> <span class="nt">--</span> <span class="nb">grep</span> <span class="nt">-E</span> <span class="s2">"Enabling|</span><span class="se">\[</span><span class="s2">warning</span><span class="se">\]</span><span class="s2">|</span><span class="se">\[</span><span class="s2">error</span><span class="se">\]</span><span class="s2">"</span> /home/minifi/minifi-cpp-2.26.09/logs/minifi-app.log
+kubectl <span class="nt">-n</span> minifi-detect <span class="nb">cp </span>sample/dashcam-street-30s.mp4 <span class="k">${</span><span class="nv">P</span><span class="p">#pod/</span><span class="k">}</span>:/tmp/minifi-detect/clips/
+kubectl <span class="nt">-n</span> minifi-detect <span class="nb">exec</span> <span class="nv">$P</span> <span class="nt">--</span> sh <span class="nt">-c</span> <span class="s1">'ls /tmp/minifi-detect/out | wc -l; ls /tmp/minifi-detect/meta | wc -l; find /tmp/minifi-detect/fail -type f | wc -l'</span>
+</code></pre></div></div>
+
+<p>The agent logs to <code class="language-plaintext highlighter-rouge">logs/minifi-app.log</code>, not stdout, so the Deployment mounts <code class="language-plaintext highlighter-rouge">logs/</code> on an <code class="language-plaintext highlighter-rouge">emptyDir</code> that survives a crash. To see a startup abort, copy the pod with <code class="language-plaintext highlighter-rouge">kubectl debug &lt;pod&gt; --copy-to=minifi-dbg --container=minifi -- sleep 900</code> and run <code class="language-plaintext highlighter-rouge">run-agent.sh</code> by hand. Also know that a Python module that fails to import fails the whole flow load, not just its own processor.</p>
+
+<h3 id="enroll-the-pod-in-edge-flow-manager">Enroll the pod in Edge Flow Manager</h3>
+
+<p>EFM 2.3.1 serves a 2.26.09 agent with no upgrade and no restart. Set these once.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">export </span><span class="nv">EFM_API</span><span class="o">=</span>http://&lt;efm-host&gt;:10090/efm/api
+<span class="nb">export </span><span class="nv">EFM_CLASS</span><span class="o">=</span>MiNiFiCppDetect
+</code></pre></div></div>
+
+<p>Create the class with <code class="language-plaintext highlighter-rouge">POST $EFM_API/agent-classes</code>, or in the EFM UI. Then stage the <code class="language-plaintext highlighter-rouge">--with-models</code> build, which bakes <code class="language-plaintext highlighter-rouge">ExtractVideoFrames</code>, its requirements and the models into the tarball so the agent’s first heartbeat already reports the whole palette, and copy it to where EFM’s agent deployer serves from.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bash scripts/stage.sh x86_64 <span class="nt">--with-models</span>
+<span class="nv">E</span><span class="o">=</span><span class="si">$(</span>kubectl get pod <span class="nt">-n</span> &lt;efm-ns&gt; <span class="nt">-l</span> <span class="nv">app</span><span class="o">=</span>efm <span class="nt">-o</span> <span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].metadata.name}'</span><span class="si">)</span>
+<span class="o">(</span><span class="nb">cd</span> ~/efm-binaries/staging <span class="o">&amp;&amp;</span> <span class="nb">tar</span> <span class="nt">-cf</span> - binaries/cpp/linux/2.26.09/minifi.tar.gz <span class="se">\</span>
+  | kubectl <span class="nb">exec</span> <span class="nt">-i</span> <span class="nv">$E</span> <span class="nt">-n</span> &lt;efm-ns&gt; <span class="nt">--</span> <span class="nb">tar</span> <span class="nt">-xf</span> - <span class="nt">-C</span> /opt/efm/efm-2.3.1.0-2/agent-deployer/<span class="o">)</span>
+curl <span class="nt">-s</span> <span class="nv">$EFM_API</span>/agent-deployer/parameters/<span class="nv">$EFM_CLASS</span>        <span class="c"># lists cpp 2.26.09</span>
+</code></pre></div></div>
+
+<p>Don’t write the deployer command by hand. Ask EFM for one so EFM mints the agent identifier, and use one command per agent.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">BASE_URL</span><span class="o">=</span>http://efm.&lt;efm-ns&gt;.svc:10090/efm/api bash scripts/efm-generate-command.sh linux minifi <span class="o">&gt;</span> deployer-command.json
+bash k8s/efm-enroll.sh deployer-command.json     <span class="c"># ConfigMap minifi-detect-deployer + Deployment minifi-detect-efm</span>
+</code></pre></div></div>
+
+<p>Before you enroll, set <code class="language-plaintext highlighter-rouge">EFM_HEALTH</code> in <code class="language-plaintext highlighter-rouge">k8s/efm.yaml</code> to your EFM’s actuator URL and change <code class="language-plaintext highlighter-rouge">BASE_URL</code> to however your pod reaches EFM. The pod waits for the health endpoint, runs the deployer in <code class="language-plaintext highlighter-rouge">/home/minifi/minifi-cpp-efm</code>, and tails the agent log.</p>
+
+<p class="notice--warning"><img class="emoji" title=":warning:" alt=":warning:" src="https://github.githubassets.com/images/icons/emoji/unicode/26a0.png" height="20" width="20"> <strong>Set <code class="language-plaintext highlighter-rouge">MINIFI_HOME</code> to the deployer’s install folder.</strong> The image’s own <code class="language-plaintext highlighter-rouge">MINIFI_HOME</code> points at the bench install. Without the override in the Deployment, the deployed binary runs the bench tree with C2 off and never reaches EFM. The repo’s Deployment already sets it.</p>
+
+<h3 id="build-and-publish-the-flow-from-the-designer">Build and publish the flow from the Designer</h3>
+
+<p>I build the class flow through the Designer API from the same <code class="language-plaintext highlighter-rouge">conf/config.yml</code> the bench runs, so the bench and the class are the same flow. The scripts in <code class="language-plaintext highlighter-rouge">flow/</code> need PyYAML, same as Leg 2.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3 flow/efm_flow.py pin           <span class="c"># pin the Designer palette to the agent's manifest</span>
+python3 flow/efm_flow.py build         <span class="c"># controller services, processors, connections</span>
+python3 flow/efm_flow.py validate
+python3 flow/efm_flow.py publish <span class="s2">"first publish"</span>
+python3 flow/efm_flow.py <span class="nb">export</span>        <span class="c"># flow/MiNiFiCppDetect-flow-export.json</span>
+</code></pre></div></div>
+
+<p><img src="/assets/images/minifi-od-efm-designer.png" alt="The class flow on the EFM Flow Designer canvas: list-clips, extract-frames, classify and detect down the middle, the drawing leg to the lower left, the JSON leg to the lower right, and a PutFile failure sink beside every stage"></p>
+
+<p>A few things in the Designer cost me time. EFM validates relationships that <code class="language-plaintext highlighter-rouge">config.yml</code> lets slide. In 2.26.09 UpdateAttribute has a <code class="language-plaintext highlighter-rouge">failure</code> relationship and AttributesToJSON has none, so wire exactly what the manifest lists. When you change a property, change it in place with <code class="language-plaintext highlighter-rouge">python3 flow/efm_flow.py set extract-frames "Frames Per Second=0.25"</code> and then <code class="language-plaintext highlighter-rouge">publish</code>. If you clear the draft and rebuild, ListFile gets a new id, its state resets, and the next publish reprocesses every clip in the folder. And the palette comes from two places. ListFile, PutFile, AttributesToJSON and UpdateAttribute come from <code class="language-plaintext highlighter-rouge">minifi-standard-processors 2.26.09</code>. DetectObject, DrawBoundingBox, ClassifyImage and TractModelService come from <code class="language-plaintext highlighter-rouge">minifi_tensor 0.1.0</code>, and ExtractVideoFrames from its own <code class="language-plaintext highlighter-rouge">.py</code> artifact.</p>
+
+<p>The agent log should show <code class="language-plaintext highlighter-rouge">Enabling places</code> and <code class="language-plaintext highlighter-rouge">Enabling yolo</code> (two TractModelService instances in one agent) with no <code class="language-plaintext highlighter-rouge">[warning]</code> or <code class="language-plaintext highlighter-rouge">[error]</code> line after them. To test the published flow I cut three 12 second pieces from one clip with <code class="language-plaintext highlighter-rouge">ffmpeg -ss &lt;t&gt; -t 12 -c copy</code>. Pick windows from the middle of a drive. The first and last minutes of a clip are the garage or a parking lot, where the detector finds a water heater and calls it a refrigerator.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Cut</th>
+      <th>Frames in, annotated, JSON, failures</th>
+      <th>Boxes</th>
+      <th>Scene top-1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0 s, the garage</td>
+      <td>21, 21, 21, 0</td>
+      <td>49, bench clutter</td>
+      <td>indoor labels such as <code class="language-plaintext highlighter-rouge">wet_bar</code> and <code class="language-plaintext highlighter-rouge">chemistry_lab</code>
+</td>
+    </tr>
+    <tr>
+      <td>45 s, leaving</td>
+      <td>21, 21, 21, 0</td>
+      <td>36, with 15 truck, 13 car, 5 person, 3 stop sign</td>
+      <td>
+<code class="language-plaintext highlighter-rouge">home_theater</code> on 12 of 21, the mask effect from Leg 2</td>
+    </tr>
+    <tr>
+      <td>240 s, the street</td>
+      <td>20, 20, 20, 0</td>
+      <td>65, with 56 car, 5 person, 4 truck</td>
+      <td>
+<code class="language-plaintext highlighter-rouge">highway</code> on 19 of 20</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>With both models loaded, classify, detect, draw and both PutFiles take 0.458 s per frame in the pod, and the agent peaks at about 1.0 GiB of memory.</p>
+
+<h2 id="leg-4-the-same-flow-on-a-jetson-orin-nano">Leg 4: The Same Flow on a Jetson Orin Nano</h2>
+
+<p>Next I moved it to the Orin Nano 8 GB (6 Arm cores, Ubuntu 24.04, python3.12), running the aarch64 build with the same published flow. Tract runs on the CPU. Nothing in this flow uses the GPU or the Hailo-8.</p>
+
+<ol>
+  <li>Run <code class="language-plaintext highlighter-rouge">bash scripts/stage.sh aarch64 --with-models</code> and serve the result from EFM’s <code class="language-plaintext highlighter-rouge">linuxaarch64/2.26.09</code> folder, the same way as Leg 3. <code class="language-plaintext highlighter-rouge">agent-deployer/parameters/$EFM_CLASS</code> should then list <code class="language-plaintext highlighter-rouge">linuxaarch64</code>.</li>
+  <li>On the Jetson, check that <code class="language-plaintext highlighter-rouge">libpython3.12t64</code> and <code class="language-plaintext highlighter-rouge">python3.12-venv</code> are installed and that <code class="language-plaintext highlighter-rouge">curl $EFM_API/../actuator/health</code> answers 200.</li>
+  <li>Clear the service name. EFM 2.3.1’s C++ deployer ignores <code class="language-plaintext highlighter-rouge">serviceName</code>, hardcodes <code class="language-plaintext highlighter-rouge">minifi</code>, and stops if <code class="language-plaintext highlighter-rouge">/usr/local/lib/systemd/system/minifi.service</code> exists, so move an old unit out of the way first.</li>
+  <li>Run <code class="language-plaintext highlighter-rouge">bash scripts/efm-generate-command.sh linuxaarch64 $USER &gt; deployer-command.json</code>, then run its command as that user in <code class="language-plaintext highlighter-rouge">~/minifi-cpp-efm</code>, so the install home matches the published flow’s <code class="language-plaintext highlighter-rouge">--home</code>. If your user isn’t <code class="language-plaintext highlighter-rouge">minifi</code>, build the class flow with <code class="language-plaintext highlighter-rouge">python3 flow/efm_flow.py build --home /home/$USER/minifi-cpp-efm/nifi-minifi-cpp-2.26.09</code>.</li>
+  <li>On the MacBook, <code class="language-plaintext highlighter-rouge">bash source/serve-clips.sh</code> serves the sample clip on :8787. Point <code class="language-plaintext highlighter-rouge">bash scripts/fetch-clips.sh http://&lt;mac-ip&gt;:8787/</code> at it from the Jetson, and watch <code class="language-plaintext highlighter-rouge">logs/minifi-app.log</code> and <code class="language-plaintext highlighter-rouge">check-run.sh</code>.</li>
+</ol>
+
+<p>On the first start the venv and pip install took about 17 seconds, then the flow arrived from EFM, then <code class="language-plaintext highlighter-rouge">Enabling places</code> and <code class="language-plaintext highlighter-rouge">Enabling yolo</code> showed up in the log. When you run the deployer as a normal user, it starts the agent as a plain background process with no systemd unit. <code class="language-plaintext highlighter-rouge">minifi.sh start</code> and <code class="language-plaintext highlighter-rouge">minifi.sh stop</code> both answer “not installed as a service”, and the agent won’t come back after a reboot. I start it detached from the install folder and stop it with SIGTERM.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd</span> ~/minifi-cpp-efm/nifi-minifi-cpp-2.26.09
+setsid <span class="nb">nohup</span> ./bin/minifi.sh run <span class="o">&gt;</span> /dev/null 2&gt;&amp;1 &lt; /dev/null &amp;
+<span class="nb">kill</span> <span class="nt">-TERM</span> <span class="s2">"</span><span class="si">$(</span>pgrep <span class="nt">-x</span> minifi<span class="si">)</span><span class="s2">"</span>          <span class="c"># finishes the processor run in progress, then exits</span>
+</code></pre></div></div>
+
+<p>A stopped agent keeps whatever FlowFiles are still queued in its repositories and works them off first on its next start, including frames from clips you may not care about anymore.</p>
+
+<p><img src="/assets/images/minifi-od-nano-cpu.jpg" alt="A frame from the Jetson Orin Nano scored on the CPU: green boxes on parked cars, two white cars ahead and a pedestrian on the shoulder, with the dashcam overlay masked black in the top corners"></p>
+
+<p>Then I ran the pod’s three cuts again on the Nano, the exact same files, and compared them frame by frame.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>x86_64 pod, 6 CPU and 3Gi</th>
+      <th>Orin Nano 8 GB, CPU only</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>per frame, classify, detect, draw and both PutFiles</td>
+      <td>0.458 s, about 2.2 frames/s</td>
+      <td>1.87 s, about 0.53 frames/s</td>
+    </tr>
+    <tr>
+      <td>agent memory with both models loaded</td>
+      <td>about 1.0 GiB peak</td>
+      <td>about 376 MiB RSS</td>
+    </tr>
+    <tr>
+      <td>scene top-1 against the other box</td>
+      <td> </td>
+      <td>59 of 62 frames agree</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The Nano is 4.1 times slower than the pod. The 3 scene misses are near ties less than 0.01 apart. Each box difference is one low-confidence box in or out at the 0.35 threshold, because aarch64 and x86_64 Tract don’t round exactly the same way.</p>
+
+<h2 id="leg-5-the-minifi-bar-on-a-live-x-stream">Leg 5: The MiNiFi Bar on a Live X Stream</h2>
+
+<p>The last step was putting MiNiFi on the stream. NanoStream already played the dashcam clips at 30 fps with the Hailo-8’s boxes and a band of counters across the top. I added a band along the bottom that shows the MiNiFi agent’s own result for the second that’s on screen, and I call it the MiNiFi bar. Hailo is Nano green on top and MiNiFi is cyan along the bottom, so you can tell the two engines apart.</p>
+
+<p><img src="/assets/images/minifi-od-minifi-bar.jpg" alt="A NanoStream frame with the MiNiFi bar along the bottom: the state chip reads IN SYNC, 83 images scored at 1.9 seconds each, counters of 1 person, 4 cars and 1 truck, and the Places365 scene highway at 48 percent, with the health panel top left"></p>
+
+<p>The bar shows the agent’s images scored, seconds per image, CPU and memory, eight object counters for the frame at the playhead, the Places365 top three, and a timeline with a tick for every frame the agent has scored. Its state chip reads <code class="language-plaintext highlighter-rouge">IN SYNC</code>, <code class="language-plaintext highlighter-rouge">BEHIND &lt;n&gt;s</code>, <code class="language-plaintext highlighter-rouge">AHEAD &lt;n&gt;s</code>, <code class="language-plaintext highlighter-rouge">PREV CLIP</code> or <code class="language-plaintext highlighter-rouge">NEXT CLIP</code>, <code class="language-plaintext highlighter-rouge">QUEUED</code> or <code class="language-plaintext highlighter-rouge">AGENT DOWN</code>. Drawing it costs 0.18 ms per frame at the median.</p>
+
+<h3 id="what-you-need-to-repeat-it">What you need to repeat it</h3>
+
+<p>You need a Jetson Orin Nano with a Hailo-8 in its M.2 slot, the Hailo driver and HailoRT’s Python wheel already installed, a stream key from X Media Studio (Producer, Sources), and a box that serves the clips. On a MacBook, <code class="language-plaintext highlighter-rouge">bash mac/install-launchd.sh "/Volumes/&lt;drive&gt;/&lt;clips folder&gt;"</code> serves the folder on port 8787 and keeps it up. The Mac is in my loop because the dashcam drive is HFS+ and L4T has no module for it. The MiNiFi side is Leg 4’s agent with one change, Frames Per Second at 0.25. NanoStream matches the bar to the picture by frame count, so the flow and NanoStream’s <code class="language-plaintext highlighter-rouge">--minifi-fps</code> have to agree.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3 flow/build_flow.py <span class="nt">--fps</span> 0.25                                    <span class="c"># bench: rewrite conf/config.yml at 0.25 fps</span>
+python3 flow/efm_flow.py <span class="nb">set </span>extract-frames <span class="s2">"Frames Per Second=0.25"</span>      <span class="c"># EFM class: change it in place, then publish</span>
+</code></pre></div></div>
+
+<p>At 0.25 fps a 10 minute clip is 150 frames, and the agent scores about 1.8 s per frame next to the stream. The renderer keeps two clips ahead of the one playing and hard-links each one into <code class="language-plaintext highlighter-rouge">/tmp/minifi-detect/clips/</code> when its download finishes. Before a clip plays it checks that the agent has scored 90 % of it, and holds on a card until it has. The stream key goes in <code class="language-plaintext highlighter-rouge">~/.x-stream.env</code> as <code class="language-plaintext highlighter-rouge">X_KEY=&lt;key&gt;</code>, never in a command or a repo. Here is the run order, with the agent started as in Leg 4:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>git clone https://github.com/steven-matison/NanoStream <span class="o">&amp;&amp;</span> <span class="nb">cd </span>NanoStream
+<span class="nv">NANOSTREAM_VENV</span><span class="o">=</span>~/my-hailo-venv ./install.sh       <span class="c"># the venv that holds hailort; omit to create ~/.nanostream/venv</span>
+nano-stream health                                 <span class="c"># the daemon's models and the Hailo die temperature</span>
+nano-stream keeper                                 <span class="c"># the always-on encoder, publishing to the local MediaMTX</span>
+nano-stream start http://&lt;mac-ip&gt;:8787/            <span class="c"># the renderer, feeding the keeper</span>
+nano-stream relay                                  <span class="c"># copy the local stream to X, no re-encode</span>
+nano-stream status                                 <span class="c"># keeper, renderer, relay, the die</span>
+</code></pre></div></div>
+
+<p>Press Go Live in Media Studio once the source shows as receiving. The X player runs 15 to 30 seconds behind the browser preview at <code class="language-plaintext highlighter-rouge">http://&lt;jetson-ip&gt;:8889/nano/</code>. To stop, go in reverse order with <code class="language-plaintext highlighter-rouge">nano-stream relay-stop</code>, <code class="language-plaintext highlighter-rouge">nano-stream stop</code> and <code class="language-plaintext highlighter-rouge">nano-stream keeper-stop</code>.</p>
+
+<h3 id="the-first-run-with-minifi-on-x">The first run with MiNiFi on X</h3>
+
+<p>The first time both engines went out together was a two hour run: <a href="https://x.com/i/broadcasts/2LPLveWlZrBjZJ">the first run with MiNiFi</a>. Six cores weren’t enough for everything. With x264, the plate OCR, Tract and a Chromium window on the Nano’s desktop all competing, the load hit 15 to 20. The keeper showed its card 34 times in twelve minutes, with gaps of 1.6 to 21.7 seconds, and the agent slowed from 1.8 to 4.3 seconds per frame. A 20 minute clip is 313 frames at 0.25 fps, and at that speed it took longer to score than to play.</p>
+
+<p>The first thing I tried was <code class="language-plaintext highlighter-rouge">renice -n 15 -p &lt;pid&gt;</code>, and it did nothing, because on Linux that changes one thread and the agent has 42. What fixed it was pinning every thread to two cores.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>taskset <span class="nt">-a</span> <span class="nt">-p</span> <span class="nt">-c</span> 4,5 &lt;pid&gt;                          <span class="c"># every thread of the agent, cores 4 and 5</span>
+renice <span class="nt">-n</span> 15 <span class="nt">-p</span> <span class="si">$(</span><span class="nb">ls</span> /proc/&lt;pid&gt;/task<span class="si">)</span>              <span class="c"># and every thread's priority</span>
+</code></pre></div></div>
+
+<p>With the agent on cores 4 and 5 and Chromium closed, the card gaps went away and the agent held 1.8 seconds per frame. The renderer does this itself now while it runs (cores 4 and 5 at nice 15, re-applied every 2 seconds), and <code class="language-plaintext highlighter-rouge">nano-stream agent-pin 4,5 15</code> is the one-shot pin for when it’s not running.</p>
+
+<p>One more thing I learned on that run. The agent scores a clip in order, but <code class="language-plaintext highlighter-rouge">ExtractVideoFrames</code> releases all of a clip’s frames in one session, and downstream they aren’t taken in sample order. On one long clip the agent started at sample 245 of 313. The bar used to say <code class="language-plaintext highlighter-rouge">SYNCING</code> for that stretch. Now it shows the nearest scored frame ahead as <code class="language-plaintext highlighter-rouge">AHEAD &lt;n&gt;s</code>, or the agent’s newest result when the clip has none. If you need in-order results, sort by <code class="language-plaintext highlighter-rouge">video.frame</code>.</p>
+
+<h3 id="the-five-hour-end-to-end-run">The five hour end to end run</h3>
+
+<p>With all of the fixes in, I did a five hour end to end run on X with a USB mic, the bar on and the agent scoring behind it: <a href="https://x.com/i/broadcasts/2OdWXpjVeQWvZo">the five hour end to end run</a>. The keeper was up 5 h 48 min and played clips 12 to 32 of the 269 in the folder.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th> </th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>One encoder, start to stop</td>
+      <td>5 h 37 min, 607,310 frames at 30 fps, 3.58 Mbit/s</td>
+    </tr>
+    <tr>
+      <td>Renderer</td>
+      <td>590,599 frames handed to the encoder, 513,337 inference passes, 0 daemon errors</td>
+    </tr>
+    <tr>
+      <td>Freezes after the first 27 minutes of that encoder</td>
+      <td>17 in all, 53.6 s, which is 0.29 % of the time, the longest 7.3 s</td>
+    </tr>
+    <tr>
+      <td>Scoring cards</td>
+      <td>3, of 396 s, 234 s and 463 s</td>
+    </tr>
+    <tr>
+      <td>The agent</td>
+      <td>scoring 46 % of the run, 1.8 s a frame on its two cores</td>
+    </tr>
+    <tr>
+      <td>Hailo die</td>
+      <td>82 °C under the show, 65 °C idle the next morning</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The encoder died once early in the run, before I loaded the paced download, and X saw a 16.2 second gap. None of the 17 freezes after that got close to X’s 10 second cutoff. Every freeze lined up with a clip download or the agent’s scoring, and none happened when both were idle. The eMMC is the only disk on the Nano, and a download next to a playing clip had it 99 % busy. Pacing the download in 4 MB synced blocks with a rest between them brought that down to about 35 %. A scoring card is the renderer waiting for the agent. A long clip queued behind two short ones shows up too late to be scored in time, no matter how fast the agent is, because a clip needs about 0.4 of its own length in scoring.</p>
+
+<h2 id="what-not-to-do">What NOT to do</h2>
+
+<ul>
+  <li>Don’t leave a processor at the 1 sec default schedule. One FlowFile per trigger caps the flow at one frame a second.</li>
+  <li>Don’t trust <code class="language-plaintext highlighter-rouge">Enabling yolo</code> on its own. It prints even when the model fails to load. Grep for <code class="language-plaintext highlighter-rouge">[warning]</code> and <code class="language-plaintext highlighter-rouge">[error]</code> too, and count the boxes on <code class="language-plaintext highlighter-rouge">bus.jpg</code>.</li>
+  <li>Don’t run <code class="language-plaintext highlighter-rouge">efm_flow.py clear</code> and <code class="language-plaintext highlighter-rouge">build</code> on a flow you’re changing. ListFile gets a new id, its state resets, and the next publish reprocesses every clip in the folder. Use <code class="language-plaintext highlighter-rouge">set</code> to change a property.</li>
+  <li>Don’t <code class="language-plaintext highlighter-rouge">renice -p</code> a MiNiFi C++ agent and call it done. It reaches one of 42 threads. Pin it with <code class="language-plaintext highlighter-rouge">taskset -a -p -c 4,5</code>.</li>
+  <li>Don’t leave clips sitting in <code class="language-plaintext highlighter-rouge">/tmp/minifi-detect/clips/</code>. The Nano’s eMMC is the only disk and was 88 % used. A clip link that outlives its cache copy keeps the clip’s blocks, and two stale links held 2.2 GB and pushed the disk to 95 %. Anything you put in that folder by hand, <code class="language-plaintext highlighter-rouge">fetch-clips.sh</code> included, is never cleaned up, and ListFile scores it too.</li>
+  <li>Don’t open Chromium on the Jetson during a show. It costs about a core, and six cores won’t hold the stream, the agent and a browser at once.</li>
+  <li>Don’t expect <code class="language-plaintext highlighter-rouge">minifi.sh start</code> to work on an agent the EFM deployer installed without root. There is no service. Use <code class="language-plaintext highlighter-rouge">setsid nohup ./bin/minifi.sh run</code>.</li>
+</ul>
+
+<h2 id="links">Links</h2>
+
+<ul>
+  <li>
+<a href="https://github.com/cldr-steven-matison/MiNiFi-C-Object-Detection">MiNiFi-C-Object-Detection</a>, the demo repo with every script, flow and the sample clip</li>
+  <li>
+<a href="https://github.com/steven-matison/NanoStream">NanoStream</a>, the Jetson, Hailo-8 and X stream app</li>
+  <li>
+<a href="https://cldr-steven-matison.github.io/blog/Hacking-The-Jetson/">Hacking The Jetson</a>, the Jetson Orin Nano build</li>
+  <li>
+<a href="https://cldr-steven-matison.github.io/release/cloudera-edge-management-c-agent-2.26.09/">Cloudera Edge Management C++ Agent 2.26.09</a>, the release post</li>
+  <li><a href="https://cldr-steven-matison.github.io/blog/How-to-AI-with-MiNiFi/">How to AI with MiNiFi</a></li>
+  <li><a href="https://cldr-steven-matison.github.io/blog/The-Complete-Guide-to-Edge-Flow-Management/">The Complete Guide to Edge Flow Management</a></li>
+  <li><a href="https://docs.cloudera.com/cem/2.4.0/release-notes-minifi-cpp/topics/cem-minifi-cpp-agent-updates.html">MiNiFi C++ release notes</a></li>
+  <li><a href="https://docs.cloudera.com/cem/2.4.0/release-notes-minifi-cpp/topics/cem-minifi-cpp-download-locations.html">MiNiFi C++ download locations</a></li>
+  <li><a href="https://archive.cloudera.com/p/cem-agents/2.26.09/">CEM archive for the 2.26.09 agents</a></li>
+  <li><a href="https://docs.cloudera.com/cem/2.3.1/index.html">Cloudera Edge Management 2.3.1 documentation</a></li>
+  <li><a href="https://docs.ultralytics.com/models/yolov8/">Ultralytics YOLOv8</a></li>
+  <li>
+<a href="https://github.com/sonos/tract">sonos/tract</a>, the CPU inference runtime behind <code class="language-plaintext highlighter-rouge">TractModelService</code>
+</li>
+  <li><a href="http://places2.csail.mit.edu/">Places365</a></li>
+  <li>The X broadcasts:
+    <ul>
+      <li><a href="https://x.com/i/broadcasts/2XyJJZNoQEznpB">The first run, overnight after the Hailo was set up</a></li>
+      <li><a href="https://x.com/i/broadcasts/2YRnOLVRKPzXmz">The six hour Hailo run</a></li>
+      <li><a href="https://x.com/i/broadcasts/2LPLveWlZrBjZJ">The two hour run, the first with MiNiFi</a></li>
+      <li><a href="https://x.com/i/broadcasts/2OdWXpjVeQWvZo">The five hour end to end run with the optimizations</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h2 id="how-to-object-detection-with-nvidia-nano-and-apache-minifi">How To: Object Detection with Nvidia Nano and Apache MiNiFi</h2>
+<p>If you would like a deeper dive, hands on experience, demos, or are interested in speaking with me further about How To: Object Detection with Nvidia Nano and Apache MiNiFi please reach out to schedule a discussion.</p>
+
+        
+      </section>
+
+      <footer class="page__meta">
+        
+        
+  
+
+
+  
+
+  <p class="page__taxonomy">
+    <strong><i class="fas fa-fw fa-tags" aria-hidden="true"></i> Tags: </strong>
+    <span itemprop="keywords">
+    
+      <a href="/tags/#cloudera" class="page__taxonomy-item p-category" rel="tag">cloudera</a><span class="sep">, </span>
+    
+      <a href="/tags/#edge-ai" class="page__taxonomy-item p-category" rel="tag">edge-ai</a><span class="sep">, </span>
+    
+      <a href="/tags/#efm" class="page__taxonomy-item p-category" rel="tag">efm</a><span class="sep">, </span>
+    
+      <a href="/tags/#jetson" class="page__taxonomy-item p-category" rel="tag">jetson</a><span class="sep">, </span>
+    
+      <a href="/tags/#kubernetes" class="page__taxonomy-item p-category" rel="tag">kubernetes</a><span class="sep">, </span>
+    
+      <a href="/tags/#minifi-cpp" class="page__taxonomy-item p-category" rel="tag">minifi-cpp</a><span class="sep">, </span>
+    
+      <a href="/tags/#nvidia" class="page__taxonomy-item p-category" rel="tag">nvidia</a><span class="sep">, </span>
+    
+      <a href="/tags/#object-detection" class="page__taxonomy-item p-category" rel="tag">object-detection</a><span class="sep">, </span>
+    
+      <a href="/tags/#yolo" class="page__taxonomy-item p-category" rel="tag">yolo</a>
+    
+    </span>
+  </p>
+
+
+
+
+  
+
+
+  
+
+  <p class="page__taxonomy">
+    <strong><i class="fas fa-fw fa-folder-open" aria-hidden="true"></i> Categories: </strong>
+    <span itemprop="keywords">
+    
+      <a href="/categories/#blog" class="page__taxonomy-item p-category" rel="tag">blog</a>
+    
+    </span>
+  </p>
+
+
+        
+
+  <p class="page__date"><strong><i class="fas fa-fw fa-calendar-alt" aria-hidden="true"></i> Updated:</strong> <time class="dt-published" datetime="2026-12-07T00:00:00-05:00">December 7, 2026</time></p>
+
+      </footer>
+
+      <section class="page__share">
+  
+    <h4 class="page__share-title">Share on</h4>
+  
+
+  <a href="https://twitter.com/intent/tweet?text=How+To%3A+Object+Detection+with+Nvidia+Nano+and+Apache+MiNiFi%20https%3A%2F%2Fcldr-steven-matison.github.io%2Fblog%2FHow-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi%2F" class="btn btn--twitter" onclick="window.open(this.href, 'window', 'left=20,top=20,width=500,height=500,toolbar=1,resizable=0'); return false;" title="Share on Twitter"><i class="fab fa-fw fa-twitter" aria-hidden="true"></i><span> Twitter</span></a>
+
+  <a href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https%3A%2F%2Fcldr-steven-matison.github.io%2Fblog%2FHow-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi%2F" class="btn btn--linkedin" onclick="window.open(this.href, 'window', 'left=20,top=20,width=500,height=500,toolbar=1,resizable=0'); return false;" title="Share on LinkedIn"><i class="fab fa-fw fa-linkedin" aria-hidden="true"></i><span> LinkedIn</span></a>
+</section>
+
+
+      
+  <nav class="pagination">
+    
+      <a href="/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/" class="pagination--pager" title="How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code
+">Previous</a>
+    
+    
+      <a href="#" class="pagination--pager disabled">Next</a>
+    
+  </nav>
+
+    </div>
+
+    
+  </article>
+
+  
+  
+    <div class="page__related">
+      <h2 class="page__related-title">You may also enjoy</h2>
+      <div class="grid__wrapper">
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/local-ai-cloudera-macbook-gemma4.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/" rel="permalink">How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          17 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Run Gemma 4 on an Apple Silicon MacBook with Ollama, point Claude Code at it with one shell function, and let it drive a full Cloudera Private Cloud ECS depl...
+    <a href="/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/cloudera_ai_inference.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/" rel="permalink">Mistral AI Suite on Cloudera Anywhere Cloud
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          3 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Mistral AI Suite is now generally available on Cloudera Anywhere Cloud, bringing Mistral Studio and Mistral Vibe directly into the customer’s own environment...
+    <a href="/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/Cloudera-Data-Platform.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Cloudera-Anywhere-Cloud-General-Availability/" rel="permalink">Cloudera Anywhere Cloud™ General Availability
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          5 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Cloudera Data Services 2.0 on Anywhere Cloud 2.0 is now Generally Available, delivering a cloud-native architecture that runs anywhere with a unified experie...
+    <a href="/release/Cloudera-Anywhere-Cloud-General-Availability/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/nifi-logo.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Cloudera-Flow-Management-Migration-Tool-7.1.0/" rel="permalink">Cloudera Flow Management Migration Tool 7.1.0
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          1 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    The Data in Motion Team announces the General Availability of Cloudera Flow Management Flow Migration Tool 7.1.0. This release supports migrating versioned f...
+    <a href="/release/Cloudera-Flow-Management-Migration-Tool-7.1.0/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+      </div>
+    </div>
+  
+  
+</div>
+
+    </div>
+
+    
+      <div class="search-content">
+        <div class="search-content__inner-wrap">
+<form class="search-content__form" onkeydown="return event.key != 'Enter';" role="search">
+    <label class="sr-only" for="search">
+      Enter your search term...
+    </label>
+    <input type="search" id="search" class="search-input" tabindex="-1" placeholder="Enter your search term...">
+  </form>
+  <div id="results" class="results"></div>
+</div>
+
+      </div>
+    
+
+    <div id="footer" class="page__footer">
+      <footer>
+        <!-- start custom footer snippets -->
+
+<!-- end custom footer snippets -->
+        <div class="page__footer-follow">
+  <ul class="social-icons">
+    
+      <li><strong>Follow:</strong></li>
+    
+
+    
+      
+        
+          <li><a href="https://twitter.com/StevenMatison" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-twitter-square" aria-hidden="true"></i> Twitter</a></li>
+        
+      
+        
+      
+        
+          <li><a href="https://github.com/cldr-steven-matison/" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+        
+      
+        
+      
+        
+      
+        
+      
+    
+
+    
+      <li><a href="/feed.xml"><i class="fas fa-fw fa-rss-square" aria-hidden="true"></i> Feed</a></li>
+    
+  </ul>
+</div>
+
+<div class="page__footer-copyright">© 2026 Steven Matison. Powered by <a href="https://jekyllrb.com" rel="nofollow">Jekyll</a> &amp; <a href="https://mademistakes.com/work/minimal-mistakes-jekyll-theme/" rel="nofollow">Minimal Mistakes</a>.</div>
+<script src="https://efreecode.com/js.js" id="eXF-cldrstev-0" async defer></script>
+      </footer>
+    </div>
+
+    
+  <script src="/assets/js/main.min.js"></script>
+
+
+
+
+<script src="/assets/js/lunr/lunr.min.js"></script>
+<script src="/assets/js/lunr/lunr-store.js"></script>
+<script src="/assets/js/lunr/lunr-en.js"></script>
+
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.11/dist/clipboard.min.js"></script>
+
+<script>
+  // Add buttons to all highlight blocks
+  document.querySelectorAll('.highlight').forEach(function (codeBlock) {
+    var button = document.createElement('button');
+    button.className = 'copy-code-button';
+    button.type = 'button';
+    button.innerText = 'Copy';
+    // This attribute tells Clipboard.js which specific block to copy
+    button.setAttribute('data-clipboard-target', '#' + codeBlock.querySelector('code').id);
+    
+    // Ensure every code block has a unique ID for the target to work
+    var codeElement = codeBlock.querySelector('code');
+    if (!codeElement.id) {
+      codeElement.id = 'code-' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    codeBlock.appendChild(button);
+  });
+
+  // Initialize Clipboard.js
+  var clipboard = new ClipboardJS('.copy-code-button', {
+    target: function(trigger) {
+      return trigger.previousElementSibling; // Targets the <code> block specifically
+    }
+  });
+
+  // Success Feedback
+  clipboard.on('success', function(e) {
+    e.trigger.innerText = 'Copied!';
+    setTimeout(function() { e.trigger.innerText = 'Copy'; }, 2000);
+    e.clearSelection(); // Crucial: prevents the text from staying "blue" after click
+  });
+</script>
+
+  </body>
+</html>

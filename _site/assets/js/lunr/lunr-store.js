@@ -736,4 +736,82 @@ var store = [{
         "tags": ["minifi","efm","edge","nifi","cloudera","kubernetes"],
         "url": "/blog/The-Complete-Guide-to-Edge-Flow-Management/",
         "teaser": "/assets/images/efm-cloudera-edge-management.png"
+      },{
+        "title": "Cloudera Flow Management Operator for Kubernetes 3.4",
+        "excerpt":"The Data In Motion Team is pleased to announce the release of Cloudera Flow Management Operator for Kubernetes version 3.4. This release focuses on maturing our custom resources, adding support for NiFi 2.11, and expanding security and operational controls through install-time namespace and role-based access control configurations. Release Highlights Stable...","categories": ["release"],
+        "tags": ["cloudera","cfm-operator","kubernetes","nifi"],
+        "url": "/release/Cloudera-Flow-Management-Operator-for-Kubernetes-3.4/",
+        "teaser": "/assets/images/nifi-logo.png"
+      },{
+        "title": "Cloudera Flow Management 4.13.0.0",
+        "excerpt":"The Data in Motion Team is pleased to announce the General Availability (GA) release of Cloudera Flow Management 4.13.0.0, which supports Apache NiFi 2.11 with Cloudera Manager on Cloudera on-premises and Cloudera on cloud (Data Hub) 7.3.2. This release includes critical enhancements and fixes from Cloudera Flow Management 4.12.0.0. Release...","categories": ["release"],
+        "tags": ["cloudera","nifi","cfm","streaming"],
+        "url": "/release/Cloudera-Flow-Management-4.13.0.0/",
+        "teaser": "/assets/images/nifi-logo.png"
+      },{
+        "title": "How To: Local NiFi Development and Cloudera DataFlow Deployment",
+        "excerpt":"Cloudera DataFlow does not expose the NiFi REST API. You cannot build a flow there from a script, and you cannot build one there with the AI. Every DataFlow build happens by hand in Flow Designer. So I build somewhere I can drive the API, on a NiFi I run...","categories": ["blog"],
+        "tags": ["nifi","cloudera","dataflow","kubernetes","phoenix","hbase","jdbc","cfm"],
+        "url": "/blog/How-To-Local-NiFi-Development-and-Cloudera-DataFlow-Deployment/",
+        "teaser": "/assets/images/local-nifi-to-dataflow.png"
+      },{
+        "title": "Cloudera Edge Management C++ Agent 2.26.09",
+        "excerpt":"The Data in Motion Team is pleased to announce the General Availability (GA) release of Cloudera Edge Management C++ Agent 2.26.09. This release offers new features and improvements as well as upgraded dependencies, which extend local AI inference capabilities at the edge. Release Highlights TractModelService controller service (Technical Preview): This...","categories": ["release"],
+        "tags": ["cloudera","edge-management","minifi-cpp","ai-inference"],
+        "url": "/release/cloudera-edge-management-c-agent-2.26.09/",
+        "teaser": "/assets/images/cloudera_ai_inference.png"
+      },{
+        "title": "Cloudera Flow Management 2.1.7 Service Pack 5",
+        "excerpt":"The Data in Motion team is pleased to announce the release of Cloudera Flow Management 2.1.7 Service Pack 5, based on Apache NiFi 1.28.1 and supporting Cloudera on-premises 7.3.2. This service pack improves stability and security by addressing bugs and upgrading dependencies, while also providing the NiFi 2 Pre-upgrade check...","categories": ["release"],
+        "tags": ["cloudera","nifi","cfm","streaming"],
+        "url": "/release/Cloudera-Flow-Management-2.1.7-Service-Pack-5/",
+        "teaser": "/assets/images/nifi-logo.png"
+      },{
+        "title": "Cloudera Data Flow 3.2.1 for Cloudera on Cloud",
+        "excerpt":"The Data In Motion Team is pleased to announce the release of Cloudera Data Flow 3.2.1 for Cloudera on Cloud. This release provides customers with a seamless way to change instance types for their Cloudera Data Flow environments and adds support for Apache NiFi 2.11, delivering critical enhancements to ensure...","categories": ["release"],
+        "tags": ["cloudera","data-flow"],
+        "url": "/release/Cloudera-Data-Flow-3.2.1-for-Cloudera-on-Cloud/",
+        "teaser": "/assets/images/nifi-logo.png"
+      },{
+        "title": "Cloudera Data Platform 7.3.3",
+        "excerpt":"Cloudera is thrilled to announce the General Availability of Cloudera Runtime 7.3.3 and Cloudera Manager 7.13.3, marking a significant milestone in our vision of AI Anywhere, Cloud Anywhere, and Data Anywhere. This release introduces a transition to Semantic Versioning (SemVer) and carries forward full Long-Term Support (LTS) coverage through 2032,...","categories": ["release"],
+        "tags": ["cloudera","cdp"],
+        "url": "/release/Cloudera-Data-Platform-7.3.3/",
+        "teaser": "/assets/images/Cloudera-Data-Platform.png"
+      },{
+        "title": "Cloudera AI November Release",
+        "excerpt":"Cloudera AI November release This release delivers major upgrades across Cloudera AI Workbench, Cloudera AI Registry, and Cloudera AI Inference services, focusing on enhanced operational visibility, tighter security governance, and expanded cloud compatibility. Key Features Cloudera AI Inference service Enhanced Replica Monitoring: A real-time replica status breakdown (Total, Healthy, Pull...","categories": ["release"],
+        "tags": ["cloudera","cloudera-ai"],
+        "url": "/release/Cloudera-AI-November-Release/",
+        "teaser": "/assets/images/cloudera_ai_inference.png"
+      },{
+        "title": "Cloudera Flow Management Migration Tool 7.1.0",
+        "excerpt":"Cloudera Flow Management Flow Migration Tool 7.1.0 General Availability The Data in Motion Team is pleased to announce the General Availability (GA) release of Cloudera Flow Management Flow Migration Tool 7.1.0, supporting migrations from Cloudera Flow Management 2.1.7 Service Packs 4 and 5 to Cloudera Flow Management 4.13.0 (all Service...","categories": ["release"],
+        "tags": ["cloudera","cfm"],
+        "url": "/release/Cloudera-Flow-Management-Migration-Tool-7.1.0/",
+        "teaser": "/assets/images/nifi-logo.png"
+      },{
+        "title": "Cloudera Anywhere Cloud™ General Availability",
+        "excerpt":"Cloudera Anywhere Cloud™ General Availability Executive Summary Cloudera Data Services 2.0 on Anywhere Cloud 2.0 is now Generally Available. This release delivers the enterprise data and AI platform our customers have been asking for: cloud-native architecture that runs anywhere, a unified experience across all data services, and Maui, our new...","categories": ["release"],
+        "tags": ["cloudera","anywhere-cloud"],
+        "url": "/release/Cloudera-Anywhere-Cloud-General-Availability/",
+        "teaser": "/assets/images/Cloudera-Data-Platform.png"
+      },{
+        "title": "Mistral AI Suite on Cloudera Anywhere Cloud",
+        "excerpt":"Now Available: Mistral AI Suite on Cloudera Anywhere Cloud Mistral AI Suite is now generally available on Cloudera Anywhere Cloud. It brings Mistral Studio and Mistral Vibe directly into the customer’s own environment, right next to their governed data. By deploying from the Anywhere Cloud Marketplace, organizations can unlock differentiated,...","categories": ["release"],
+        "tags": ["cloudera","mistral-ai"],
+        "url": "/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/",
+        "teaser": "/assets/images/cloudera_ai_inference.png"
+      },{
+        "title": "How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code",
+        "excerpt":"My Cloudera MacBook has 48 GB of unified memory and an M4 Pro, and most days that memory goes to minikube. Then Google shipped Gemma 4 under Apache 2.0, Ollama put it in their library, and I wanted to know if Claude Code could run on a model that lives...","categories": ["blog"],
+        "tags": ["gemma","ollama","claude-code","local-ai","cloudera-ai","aws","ecs"],
+        "url": "/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/",
+        "teaser": "/assets/images/local-ai-cloudera-macbook-gemma4.png"
+      },{
+        "title": "How To: Object Detection with Nvidia Nano and Apache MiNiFi",
+        "excerpt":"When MiNiFi C++ 2.26.09 came out with object detection built into the agent, I already had a Jetson Orin Nano on my desk streaming dashcam video to X with a Hailo-8 drawing the boxes. So the question was easy. Can the MiNiFi agent score the same frames on the CPU,...","categories": ["blog"],
+        "tags": ["minifi-cpp","object-detection","yolo","edge-ai","efm","kubernetes","jetson","nvidia","cloudera"],
+        "url": "/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/",
+        "teaser": "/assets/images/minifi-od-teaser.jpg"
       }]

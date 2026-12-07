@@ -1,0 +1,1336 @@
+<!doctype html>
+<!--
+  Minimal Mistakes Jekyll Theme 4.24.0 by Michael Rose
+  Copyright 2013-2020 Michael Rose - mademistakes.com | @mmistakes
+  Free for personal and commercial use under the MIT license
+  https://github.com/mmistakes/minimal-mistakes/blob/master/LICENSE
+-->
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- begin _includes/seo.html --><title>How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code - Cloudera Solutions Engineer</title>
+<meta name="description" content="Run Gemma 4 on an Apple Silicon MacBook with Ollama, point Claude Code at it with one shell function, and let it drive a full Cloudera Private Cloud ECS deploy and the Cloudera AI Workbench on AWS through a step card and two hooks.">
+
+
+  <meta name="author" content="Steven Matison">
+  
+  <meta property="article:author" content="Steven Matison">
+  
+
+
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Cloudera Solutions Engineer">
+<meta property="og:title" content="How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code">
+<meta property="og:url" content="https://cldr-steven-matison.github.io/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/">
+
+
+  <meta property="og:description" content="Run Gemma 4 on an Apple Silicon MacBook with Ollama, point Claude Code at it with one shell function, and let it drive a full Cloudera Private Cloud ECS deploy and the Cloudera AI Workbench on AWS through a step card and two hooks.">
+
+
+
+  <meta property="og:image" content="https://cldr-steven-matison.github.io/assets/images/local-ai-cloudera-macbook-gemma4.png">
+
+
+
+
+
+  <meta property="article:published_time" content="2026-12-07T00:00:00-05:00">
+
+
+
+
+
+  
+
+  
+
+
+<link rel="canonical" href="https://cldr-steven-matison.github.io/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/">
+
+
+
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    
+      "@type": "Person",
+      "name": "Steven Matison",
+      "url": "https://cldr-steven-matison.github.io/"
+    
+  }
+</script>
+
+
+
+
+
+
+
+<!-- end _includes/seo.html -->
+
+
+
+  <link href="/feed.xml" type="application/atom+xml" rel="alternate" title="Cloudera Solutions Engineer Feed">
+
+
+<!-- https://t.co/dKP3o1e -->
+
+<script>
+  document.documentElement.className = document.documentElement.className.replace(/\bno-js\b/g, '') + ' js ';
+</script>
+
+<!-- For all browsers -->
+<link rel="stylesheet" href="/assets/css/main.css">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css"></noscript>
+
+
+
+    <!-- start custom head snippets -->
+
+<!-- insert favicons. use https://realfavicongenerator.net/ -->
+
+<!-- Dark theme color-scheme hint (native form controls, scrollbars) -->
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1117">
+
+<!-- Modern font stack: Inter (UI/body) + JetBrains Mono (code) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+<!-- end custom head snippets -->
+
+  </head>
+
+  <body class="layout--single wide">
+    <nav class="skip-links">
+  <ul>
+    <li><a href="#site-nav" class="screen-reader-shortcut">Skip to primary navigation</a></li>
+    <li><a href="#main" class="screen-reader-shortcut">Skip to content</a></li>
+    <li><a href="#footer" class="screen-reader-shortcut">Skip to footer</a></li>
+  </ul>
+</nav>
+
+    <!-- ===== SRM terminal chrome: matrix rain + tron grid + CRT + boot screen ===== -->
+<canvas id="matrix" aria-hidden="true"></canvas>
+<div class="grid-floor" aria-hidden="true"></div>
+
+<div id="boot" aria-hidden="true">
+  <div id="bootlog"></div>
+  <div id="srmlogo">
+    <pre id="asciiart"></pre>
+    <div class="tagline">Steven R. Matison // Systems Online</div>
+  </div>
+</div>
+
+<div class="crt" aria-hidden="true"></div>
+
+<script>
+(function(){
+  /* ---------- Matrix rain (always on, behind content) ---------- */
+  var c=document.getElementById('matrix'),x=c.getContext('2d'),cols,drops;
+  var chars="01".split("");
+  function resize(){c.width=innerWidth;c.height=innerHeight;
+    cols=Math.floor(c.width/14);drops=new Array(cols).fill(1);}
+  resize();addEventListener('resize',resize);
+  function draw(){
+    x.fillStyle="rgba(5,7,10,0.08)";x.fillRect(0,0,c.width,c.height);
+    x.font="14px 'Share Tech Mono',monospace";
+    for(var i=0;i<cols;i++){
+      var ch=chars[Math.floor(Math.random()*chars.length)],y=drops[i]*14;
+      x.fillStyle=Math.random()>0.975?"#00f0ff":"#00ff41";
+      x.fillText(ch,i*14,y);
+      if(y>c.height&&Math.random()>0.975)drops[i]=0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw,55);
+
+  /* ---------- Boot sequence (once per session) ---------- */
+  var ASCII=
+  "  ███████╗ ██████╗ ███╗   ███╗\n"+
+  "  ██╔════╝ ██╔══██╗████╗ ████║\n"+
+  "  ███████╗ ██████╔╝██╔████╔██║\n"+
+  "  ╚════██║ ██╔══██╗██║╚██╔╝██║\n"+
+  "  ███████║ ██║  ██║██║ ╚═╝ ██║\n"+
+  "  ╚══════╝ ╚═╝  ╚═╝╚═╝     ╚═╝";
+  var LINES=[
+    {t:"SRM BIOS v2.6.26 (c) Matison Systems",c:""},
+    {t:"Detecting hardware...............",c:"ok",s:"[ OK ]"},
+    {t:"CPU: Apache NiFi Quad-Core @ 4.2GHz",c:""},
+    {t:"MEM: 640K conventional... 65536K extended [ OK ]",c:"ok"},
+    {t:"Mounting /dev/cdp ...............",c:"ok",s:"[ OK ]"},
+    {t:"Loading modules: kafka minifi k8s iceberg",c:""},
+    {t:"Establishing edge-to-core link..",c:"warn",s:"[ WARN ]"},
+    {t:"  retrying secure channel......",c:"ok",s:"[ OK ]"},
+    {t:"Starting matrix daemon..........",c:"ok",s:"[ OK ]"},
+    {t:"Authenticating user: srm........",c:"ok",s:"[ OK ]"},
+    {t:"",c:""},
+    {t:"SYSTEM READY. Launching interface_",c:"ok"}
+  ];
+  var boot=document.getElementById('boot'),log=document.getElementById('bootlog'),
+      logo=document.getElementById('srmlogo'),art=document.getElementById('asciiart'),
+      timers=[];
+
+  function skip(){ boot.classList.add('done'); }
+
+  // Respect reduced-motion and session replay
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seen;
+  try { seen = sessionStorage.getItem('srm_booted'); } catch(e){ seen = null; }
+
+  if (seen || reduce){ skip(); return; }
+  try { sessionStorage.setItem('srm_booted','1'); } catch(e){}
+
+  document.body.classList.add('booting');
+  var i=0;
+  function typeLine(){
+    if(i>=LINES.length){ timers.push(setTimeout(showLogo,250)); return; }
+    var L=LINES[i++], cls=L.c?' class="'+L.c+'"':'',
+        status=L.s?'  <span'+cls+'>'+L.s+'</span>':'';
+    log.innerHTML+='<span'+cls+'>'+L.t+'</span>'+status+'\n';
+    timers.push(setTimeout(typeLine,55+Math.random()*70));
+  }
+  function showLogo(){
+    log.innerHTML+='<span class="cursor"></span>';
+    logo.classList.add('show');
+    var n=0;(function step(){art.textContent=ASCII.slice(0,n);n+=10;
+      if(n<=ASCII.length)timers.push(setTimeout(step,10));})();
+    timers.push(setTimeout(finish,1300));
+  }
+  function finish(){ boot.classList.add('done'); document.body.classList.remove('booting'); }
+
+  // Safety net: never trap the user if something stalls
+  timers.push(setTimeout(finish,4000));
+  timers.push(setTimeout(typeLine,200));
+})();
+</script>
+
+    
+
+<div class="masthead">
+  <div class="masthead__inner-wrap">
+    <div class="masthead__menu">
+      <nav id="site-nav" class="greedy-nav">
+        
+          <a class="site-logo" href="/"><img src="/assets/cloudera-newco-logo.png" alt="Cloudera Solutions Engineer"></a>
+        
+        <ul class="visible-links">
+<li class="masthead__menu-item">
+              <a href="/blog/">Blog</a>
+            </li>
+<li class="masthead__menu-item">
+              <a href="/about/">About</a>
+            </li>
+<li class="masthead__menu-item">
+              <a href="/repos/">Repos</a>
+            </li>
+</ul>
+        
+        <button class="search__toggle" type="button">
+          <span class="visually-hidden">Toggle search</span>
+          <i class="fas fa-search"></i>
+        </button>
+        
+        <button class="greedy-nav__toggle hidden" type="button">
+          <span class="visually-hidden">Toggle menu</span>
+          <div class="navicon"></div>
+        </button>
+        <ul class="hidden-links hidden"></ul>
+      </nav>
+    </div>
+  </div>
+</div>
+
+
+    <div class="initial-content">
+      
+
+
+
+
+
+<div id="main" role="main">
+  
+  <div class="sidebar sticky">
+  
+
+
+<div itemscope itemtype="https://schema.org/Person" class="h-card">
+
+  
+    <div class="author__avatar">
+      <a href="https://cldr-steven-matison.github.io/">
+        <img src="/assets/images/SRM.png" alt="Steven Matison" itemprop="image" class="u-photo">
+      </a>
+    </div>
+  
+
+  <div class="author__content">
+    <h3 class="author__name p-name" itemprop="name">
+      <a class="u-url" rel="me" href="https://cldr-steven-matison.github.io/" itemprop="url">Steven Matison</a>
+    </h3>
+    
+      <div class="author__bio p-note" itemprop="description">
+        <p>Helping enterprises master real-time data orchestration with Cloudera solutions.</p>
+
+      </div>
+    
+  </div>
+
+  <div class="author__urls-wrapper">
+    <button class="btn btn--inverse">Follow</button>
+    <ul class="author__urls social-icons">
+      
+        <li itemprop="homeLocation" itemscope itemtype="https://schema.org/Place">
+          <i class="fas fa-fw fa-map-marker-alt" aria-hidden="true"></i> <span itemprop="name" class="p-locality">Florida</span>
+        </li>
+      
+
+      
+        
+          
+        
+          
+            <li><a href="https://www.linkedin.com/in/steven-matison/" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fas fa-fw fa-link" aria-hidden="true"></i><span class="label">LinkedIn</span></a></li>
+          
+        
+          
+            <li><a href="https://twitter.com/StevenMatison" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fab fa-fw fa-twitter-square" aria-hidden="true"></i><span class="label">Twitter</span></a></li>
+          
+        
+          
+        
+          
+            <li><a href="https://github.com/cldr-steven-matison/" rel="nofollow noopener noreferrer me" itemprop="sameAs"><i class="fab fa-fw fa-github" aria-hidden="true"></i><span class="label">GitHub</span></a></li>
+          
+        
+          
+        
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+  <li>
+    <a href="https://community.cloudera.com/t5/user/viewprofilepage/user-id/95503" itemprop="sameAs" rel="nofollow noopener noreferrer me"><img src="/assets/images/Cloudera-C-Logo.svg" class="cloudera-icon-small" alt="Cloudera Logo">Cloudera</a>
+  </li>
+    </ul>
+  </div>
+</div>
+
+  
+  </div>
+
+
+
+  <article class="page h-entry" itemscope itemtype="https://schema.org/CreativeWork">
+    <meta itemprop="headline" content="How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code">
+    <meta itemprop="description" content="Run Gemma 4 on an Apple Silicon MacBook with Ollama, point Claude Code at it with one shell function, and let it drive a full Cloudera Private Cloud ECS deploy and the Cloudera AI Workbench on AWS through a step card and two hooks.">
+    <meta itemprop="datePublished" content="2026-12-07T00:00:00-05:00">
+    
+
+    <div class="page__inner-wrap">
+      
+        <header>
+          <h1 id="page-title" class="page__title p-name" itemprop="headline">
+            <a href="https://cldr-steven-matison.github.io/blog/How-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code/" class="u-url" itemprop="url">How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code
+</a>
+          </h1>
+          
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          17 minute read
+        
+      </span>
+    
+    
+      
+        </p>
+<p class="page__date">
+          <strong><i class="fas fa-fw fa-calendar-alt" aria-hidden="true"></i> Updated:</strong> 
+          <time datetime="2026-12-07T00:00:00-05:00">
+            December 07, 2026
+          </time>
+        </p>
+      
+    
+  
+
+
+        </header>
+      
+
+      <section class="page__content e-content" itemprop="text">
+        
+        <p>My Cloudera MacBook has 48 GB of unified memory and an M4 Pro, and most days that memory goes to minikube. Then Google shipped Gemma 4 under Apache 2.0, Ollama put it in their library, and I wanted to know if Claude Code could run on a model that lives entirely on the laptop while my normal <code class="language-plaintext highlighter-rouge">claude</code> keeps going to the company AI gateway like nothing changed. A hello-world prompt was never going to answer that, so I gave Gemma a real job, a full Cloudera Private Cloud ECS deploy on AWS with the Cloudera AI Workbench on top, about four hours of Ansible from preflight to teardown. It took five runs to get one clean pass. This post is everything from the install to that fifth run, so you can pick the right Gemma 4 for your Mac, get Ollama serving it on loopback, wire Claude Code to it with one shell function, and steal the step card and hooks that kept the model on task.</p>
+
+<p><img src="/assets/images/local-ai-cloudera-macbook-gemma4.jpg" alt="Local Gemma 4 driving a Cloudera AI Workbench deploy, Claude Code and Ollama on 127.0.0.1 with a step card and hooks as guard rails"></p>
+
+<h2 id="which-gemma-4-fits-your-mac">Which Gemma 4 Fits Your Mac</h2>
+
+<p>Google publishes how much memory each Gemma 4 size needs for inference. The figure is the weights plus about 20% overhead, and it does not include the KV cache, which grows with the context you give it.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th style="text-align: right">BF16</th>
+      <th style="text-align: right">SFP8</th>
+      <th style="text-align: right">Q4_0</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>E2B</td>
+      <td style="text-align: right">11.4 GB</td>
+      <td style="text-align: right">5.7 GB</td>
+      <td style="text-align: right">2.9 GB</td>
+    </tr>
+    <tr>
+      <td>E4B</td>
+      <td style="text-align: right">17.9 GB</td>
+      <td style="text-align: right">8.9 GB</td>
+      <td style="text-align: right">4.5 GB</td>
+    </tr>
+    <tr>
+      <td>12B</td>
+      <td style="text-align: right">26.7 GB</td>
+      <td style="text-align: right">13.4 GB</td>
+      <td style="text-align: right">6.7 GB</td>
+    </tr>
+    <tr>
+      <td>26B A4B (MoE, about 4B active)</td>
+      <td style="text-align: right">57.7 GB</td>
+      <td style="text-align: right">28.8 GB</td>
+      <td style="text-align: right">14.4 GB</td>
+    </tr>
+    <tr>
+      <td>31B (dense)</td>
+      <td style="text-align: right">69.9 GB</td>
+      <td style="text-align: right">34.9 GB</td>
+      <td style="text-align: right">17.5 GB</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>On a Mac the GPU shares that unified memory with macOS, your browser and Claude Code itself, so here is how I would map it to the MacBooks people actually carry.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Unified memory</th>
+      <th>Pick</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>24 GB</td>
+      <td>26B A4B is tight, E4B or 12B is comfortable</td>
+      <td>The 26B needs about 16.5 GB at 64K context, which leaves roughly 7 GB for everything else</td>
+    </tr>
+    <tr>
+      <td>36 GB</td>
+      <td>26B A4B at 64K, or 128K if you need it</td>
+      <td>About 19 GB left at 64K, and 128K adds roughly 1.3 GB of KV</td>
+    </tr>
+    <tr>
+      <td>48 GB</td>
+      <td>26B A4B, up to 256K</td>
+      <td>The configuration I measured</td>
+    </tr>
+    <tr>
+      <td>64 GB</td>
+      <td>26B A4B, or the 31B dense</td>
+      <td>The 31B reads all of its weights for every token, so expect it to decode slower than the MoE</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The 26B is the one I wanted. It is a mixture of experts with about 4B parameters active per token, so it decodes like a small model and answers like a big one, and its KV cache stays small because only 5 of its 30 layers attend to the whole context while the other 25 use a sliding window of 1,024 tokens. I measured 1,880 MiB of KV at 64K, 3,160 MiB at 128K and 5,520 MiB at 256K.</p>
+
+<p class="notice--info"><img class="emoji" title=":information_source:" alt=":information_source:" src="https://github.githubassets.com/images/icons/emoji/unicode/2139.png" height="20" width="20"> Every number in the next section comes from my M4 Pro with 48 GB. I have not run an M5, or a 24, 36 or 64 GB machine, so treat those rows as my arithmetic, and expect a chip with less memory bandwidth than a Pro to decode slower than mine.</p>
+
+<h2 id="what-gemma-4-does-on-an-m4-pro">What Gemma 4 Does on an M4 Pro</h2>
+
+<p>Ollama has two 26B A4B tags worth your time. <code class="language-plaintext highlighter-rouge">gemma4:26b-a4b-it-qat</code> is Google’s quantization-aware Q4 build on the llama.cpp runner, and <code class="language-plaintext highlighter-rouge">gemma4:26b-mlx</code> runs on Apple’s MLX runner. Both come with completion, vision, tools and thinking, and thinking is on by default.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th><code class="language-plaintext highlighter-rouge">gemma4:26b-a4b-it-qat</code></th>
+      <th><code class="language-plaintext highlighter-rouge">gemma4:26b-mlx</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Runner</td>
+      <td>llama.cpp</td>
+      <td>MLX</td>
+    </tr>
+    <tr>
+      <td>Size</td>
+      <td>16 GB (14.44 GB weights, 1.19 GB vision projector)</td>
+      <td>18 GB, nvfp4</td>
+    </tr>
+    <tr>
+      <td>Memory at 64K</td>
+      <td>16,475 MiB projected</td>
+      <td>17.0 GiB wired</td>
+    </tr>
+    <tr>
+      <td>What <code class="language-plaintext highlighter-rouge">ollama ps</code> shows</td>
+      <td>1.7 GB</td>
+      <td>18 GB</td>
+    </tr>
+    <tr>
+      <td>Free memory with it loaded</td>
+      <td>54%</td>
+      <td>55%</td>
+    </tr>
+    <tr>
+      <td>Decode at 64K</td>
+      <td>71.0 and 67.9 tok/s</td>
+      <td>61.6 and 67.9 tok/s</td>
+    </tr>
+    <tr>
+      <td>Image, 1920x1080 dashboard</td>
+      <td>5 of 5</td>
+      <td>5 of 5, 6.9 s</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>That <code class="language-plaintext highlighter-rouge">ollama ps</code> row fooled me at first. For the QAT tag it only counts the part of the model that is not memory mapped, so it tells you 1.7 GB for a model that needs about 16 GB. The projected figure in the llama.cpp load log is the one to plan around. Swap stayed at 0 through every test I ran.</p>
+
+<p>On the QAT tag decode holds between 68 and 72 tok/s at every context size, and prefill, the speed it reads your prompt, runs about 560 tok/s on the 25K-token prompt Claude Code sends before you type anything. For long context I used a needle test, one line hidden at about 10% depth in 100K to 240K tokens of markdown, with the question at the end. Gemma found it both times.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Context</th>
+      <th style="text-align: right">KV cache</th>
+      <th style="text-align: right">Needle prompt</th>
+      <th style="text-align: right">Prefill</th>
+      <th style="text-align: right">Read time</th>
+      <th style="text-align: right">Decode at depth</th>
+      <th style="text-align: right">Free memory</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>64K</td>
+      <td style="text-align: right">1,880 MiB</td>
+      <td style="text-align: right">not run</td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right"> </td>
+      <td style="text-align: right">54%</td>
+    </tr>
+    <tr>
+      <td>128K</td>
+      <td style="text-align: right">3,160 MiB</td>
+      <td style="text-align: right">117,389 tok</td>
+      <td style="text-align: right">215 tok/s</td>
+      <td style="text-align: right">9.1 min</td>
+      <td style="text-align: right">27.3 tok/s</td>
+      <td style="text-align: right">51%</td>
+    </tr>
+    <tr>
+      <td>256K</td>
+      <td style="text-align: right">5,520 MiB</td>
+      <td style="text-align: right">236,217 tok</td>
+      <td style="text-align: right">93 tok/s</td>
+      <td style="text-align: right">42.3 min</td>
+      <td style="text-align: right">12.3 tok/s</td>
+      <td style="text-align: right">46%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The memory barely moves as the context grows, but the read time goes from seconds to 42 minutes, so on this Mac the thing that limits you is prefill time and I run at 64K for daily work.</p>
+
+<p>For vision I gave it a 1920x1080 screenshot of one of my dashboards, a title, a clock and three panel figures, and asked for the values back as JSON. It got all five. My own answer key had the clock wrong, and when Gemma came back with <code class="language-plaintext highlighter-rouge">00:38:00</code> I zoomed in on the full-resolution crop and Gemma was the one that was right.</p>
+
+<h2 id="install-ollama-and-pull-gemma-4">Install Ollama and Pull Gemma 4</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>brew <span class="nb">install </span>ollama
+ollama pull gemma4:26b-mlx
+ollama pull gemma4:26b-a4b-it-qat
+</code></pre></div></div>
+
+<p>Heads up that Homebrew upgrades outdated dependencies along with a new formula. On my Mac that moved <code class="language-plaintext highlighter-rouge">python3</code> to 3.15.2 and brought <code class="language-plaintext highlighter-rouge">openssl@4</code>, <code class="language-plaintext highlighter-rouge">sqlite</code>, <code class="language-plaintext highlighter-rouge">xz</code> and <code class="language-plaintext highlighter-rouge">x265</code> with it, so check any virtualenv you built on the old interpreter. I installed the formula and not the app, which means no sudo, no launch agent, and nothing serving until you start it yourself.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">OLLAMA_HOST</span><span class="o">=</span>127.0.0.1:11434 <span class="nv">OLLAMA_NO_CLOUD</span><span class="o">=</span>1 <span class="nv">OLLAMA_CONTEXT_LENGTH</span><span class="o">=</span>65536 ollama serve
+</code></pre></div></div>
+
+<p>Give that its own terminal tab. <code class="language-plaintext highlighter-rouge">OLLAMA_HOST=127.0.0.1:11434</code> keeps the server on loopback so nothing else on your network can reach it, <code class="language-plaintext highlighter-rouge">OLLAMA_NO_CLOUD=1</code> turns off the <code class="language-plaintext highlighter-rouge">:cloud</code> model tags, and since I never sign in to Ollama either, no prompt or file leaves the Mac. <code class="language-plaintext highlighter-rouge">OLLAMA_CONTEXT_LENGTH=65536</code> is there because Claude Code sends about 25K tokens of system prompt and tool schemas before you say a word, and you want room for a conversation on top of that. At 64K my Mac still had more than half its memory free.</p>
+
+<p>Before you put Claude Code in front of it, hit the Anthropic Messages endpoint with curl. If this fails, you know the problem is Ollama and not Claude Code.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>curl <span class="nt">-s</span> http://127.0.0.1:11434/v1/messages <span class="nt">-H</span> <span class="s1">'content-type: application/json'</span> <span class="nt">-H</span> <span class="s1">'x-api-key: ollama'</span> <span class="nt">-H</span> <span class="s1">'anthropic-version: 2023-06-01'</span> <span class="nt">-d</span> <span class="s1">'{"model":"gemma4:26b-mlx","max_tokens":1024,"messages":[{"role":"user","content":"reply with the single word ollama-ok"}]}'</span>
+</code></pre></div></div>
+
+<p>You should get a JSON message back with two content blocks, a <code class="language-plaintext highlighter-rouge">thinking</code> block and then a <code class="language-plaintext highlighter-rouge">text</code> block that says <code class="language-plaintext highlighter-rouge">ollama-ok</code>, and a <code class="language-plaintext highlighter-rouge">stop_reason</code> of <code class="language-plaintext highlighter-rouge">end_turn</code>. Gemma thinks before it answers, so give it room. My first try used <code class="language-plaintext highlighter-rouge">max_tokens</code> 64, the thinking ate the whole budget, and no text block came back at all. The first call also loads the model, so give it a moment, and after that <code class="language-plaintext highlighter-rouge">ollama ps</code> should show the model at 100% GPU with a context of 65536.</p>
+
+<h2 id="the-claude-ollama-function">The claude-ollama Function</h2>
+
+<p>This goes in your <code class="language-plaintext highlighter-rouge">~/.zshrc</code>. Open a new shell after you add it.</p>
+
+<div class="language-zsh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude-ollama<span class="o">()</span> <span class="o">{</span>
+  <span class="o">(</span>
+    <span class="nb">local </span><span class="nv">m</span><span class="o">=</span><span class="k">${</span><span class="nv">CLAUDE_OLLAMA_MODEL</span><span class="k">:-</span><span class="nv">gemma4</span>:26b-mlx<span class="k">}</span>
+    <span class="nb">unset </span>ANTHROPIC_API_KEY
+    <span class="nb">export </span><span class="nv">ANTHROPIC_BASE_URL</span><span class="o">=</span>http://127.0.0.1:11434
+    <span class="nb">export </span><span class="nv">ANTHROPIC_AUTH_TOKEN</span><span class="o">=</span>ollama
+    <span class="nb">export </span><span class="nv">ANTHROPIC_MODEL</span><span class="o">=</span><span class="nv">$m</span> <span class="nv">ANTHROPIC_SMALL_FAST_MODEL</span><span class="o">=</span><span class="nv">$m</span>
+    <span class="nb">export </span><span class="nv">ANTHROPIC_DEFAULT_OPUS_MODEL</span><span class="o">=</span><span class="nv">$m</span> <span class="nv">ANTHROPIC_DEFAULT_SONNET_MODEL</span><span class="o">=</span><span class="nv">$m</span> <span class="nv">ANTHROPIC_DEFAULT_HAIKU_MODEL</span><span class="o">=</span><span class="nv">$m</span>
+    <span class="nb">export </span><span class="nv">CLAUDE_CODE_SUBAGENT_MODEL</span><span class="o">=</span><span class="nv">$m</span>
+    <span class="nb">export </span><span class="nv">CLAUDE_CODE_MAX_OUTPUT_TOKENS</span><span class="o">=</span>16384
+    <span class="nb">export </span><span class="nv">CLAUDE_CODE_MAX_CONTEXT_TOKENS</span><span class="o">=</span>65536
+    <span class="nb">export </span><span class="nv">CLAUDE_CODE_ATTRIBUTION_HEADER</span><span class="o">=</span>0
+    claude <span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+  <span class="o">)</span>
+<span class="o">}</span>
+</code></pre></div></div>
+
+<p>The parentheses are the important part. The whole body runs in a subshell, so none of these exports ever reach your normal shell, and plain <code class="language-plaintext highlighter-rouge">claude</code> keeps going wherever it went before, which for me is the company AI gateway.</p>
+
+<p>Inside, <code class="language-plaintext highlighter-rouge">m</code> picks the tag, MLX by default, and you can override it per launch with <code class="language-plaintext highlighter-rouge">CLAUDE_OLLAMA_MODEL</code>. The <code class="language-plaintext highlighter-rouge">unset</code> keeps an API key from your normal setup from riding along to a local server. <code class="language-plaintext highlighter-rouge">ANTHROPIC_BASE_URL</code> and <code class="language-plaintext highlighter-rouge">ANTHROPIC_AUTH_TOKEN</code> point Claude Code at Ollama, which ignores the token, but Claude Code wants to send one. Then come the model variables. Setting <code class="language-plaintext highlighter-rouge">ANTHROPIC_MODEL</code> alone is not enough on a corporate laptop, because the gateway setup also sets the default Opus, Sonnet and Haiku models and the sub-agent model, and if you leave those alone the first sub-agent asks Ollama for a <code class="language-plaintext highlighter-rouge">claude-*</code> model it has never heard of. The same goes for the output cap. My gateway setup carries <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_MAX_OUTPUT_TOKENS=100000</code>, which is bigger than the whole 64K context, so the function drops it to 16384.</p>
+
+<p><code class="language-plaintext highlighter-rouge">CLAUDE_CODE_MAX_CONTEXT_TOKENS=65536</code> tells Claude Code how big the window really is. It does not recognize <code class="language-plaintext highlighter-rouge">gemma4:26b-mlx</code>, so without this line every session prints that it assumes a context window of 1M tokens, and it will happily run past the 64K the server holds without ever compacting. With the line in, the warning goes away. The last export, <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_ATTRIBUTION_HEADER=0</code>, has a story of its own in the next section.</p>
+
+<p>Test it in order, starting with the one-shot.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude-ollama <span class="nt">-p</span> <span class="s2">"reply with the single word ollama-ok"</span>
+</code></pre></div></div>
+
+<p>Then start <code class="language-plaintext highlighter-rouge">claude-ollama</code> interactively and ask it for a Read, a Bash <code class="language-plaintext highlighter-rouge">ls</code>, a Write and an Edit. All four worked for me. Last, open a fresh shell, run plain <code class="language-plaintext highlighter-rouge">claude</code>, and watch the Ollama log stay quiet.</p>
+
+<p>Switching between the two is just picking which command you start. You will not find Gemma under <code class="language-plaintext highlighter-rouge">/model</code> inside plain <code class="language-plaintext highlighter-rouge">claude</code>, because a session’s endpoint is fixed when it starts and <code class="language-plaintext highlighter-rouge">/model</code> only lists what that endpoint serves. If you want the llama.cpp tag instead, start the session like this.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">CLAUDE_OLLAMA_MODEL</span><span class="o">=</span>gemma4:26b-a4b-it-qat claude-ollama
+</code></pre></div></div>
+
+<h2 id="the-prompt-cache-fix">The Prompt Cache Fix</h2>
+
+<p>My first real Claude Code session on Gemma took 4m25s for a four-step task, and every single turn sat for about 47 seconds before anything happened. The server log showed me why.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>task 24 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 25115
+task 24 | forcing full prompt re-processing due to lack of cache data
+task 24 | prompt eval time =   44748.19 ms / 25115 tokens (    561.25 tokens per second)
+</code></pre></div></div>
+
+<p>llama.cpp was re-reading the whole 25K-token prompt on every turn because it could not find anything to reuse. So I restarted the server with <code class="language-plaintext highlighter-rouge">OLLAMA_DEBUG_LOG_REQUESTS=1</code> and diffed two back-to-back request bodies. Ahead of the new turn, the only thing that changed from one request to the next was the very first system block.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>x-anthropic-billing-header: cc_version=2.1.169.072; cc_entrypoint=cli; cch=37c63;
+x-anthropic-billing-header: cc_version=2.1.169.072; cc_entrypoint=cli; cch=cb93d;
+</code></pre></div></div>
+
+<p>That <code class="language-plaintext highlighter-rouge">cch=</code> is a hash, and it is new on every request. Gemma’s chat template renders the system prompt first, so two requests shared only their first 41 tokens and everything after that was a cache miss. Claude Code leaves the line out when <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_ATTRIBUTION_HEADER</code> is set to <code class="language-plaintext highlighter-rouge">0</code>, and here is the same session with and without it.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Same four-step session</th>
+      <th>Header on</th>
+      <th><code class="language-plaintext highlighter-rouge">CLAUDE_CODE_ATTRIBUTION_HEADER=0</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>llama.cpp, QAT</td>
+      <td>4m25s, every turn about 47 s</td>
+      <td>1m40s, turns 3 and later read 63 to 122 tokens in about 1 s</td>
+    </tr>
+    <tr>
+      <td>MLX</td>
+      <td>4m24s, <code class="language-plaintext highlighter-rouge">matched=41</code> every turn</td>
+      <td>1m30s, turns 3 and later about 2.5 s</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Turn 2 still changes once on its own, because a tool called <code class="language-plaintext highlighter-rouge">WaitForMcpServers</code> drops out of the tool list and shifts the prompt. llama.cpp re-reads everything at that point. MLX keeps a snapshot every 8,192 tokens and resumes from the last good one, so on MLX turn 2 reused 16,384 tokens. Between the fastest session and that recovery, <code class="language-plaintext highlighter-rouge">gemma4:26b-mlx</code> became my default.</p>
+
+<p class="notice--info"><img class="emoji" title=":information_source:" alt=":information_source:" src="https://github.githubassets.com/images/icons/emoji/unicode/2139.png" height="20" width="20"> <strong>Newer Claude Code builds fixed this.</strong> The Claude Code environment variable docs say that before v2.1.181 the block carried a per-request token on custom base URLs, and I found all of the above on 2.1.169. On 2.1.325 with the variable unset, the line reads <code class="language-plaintext highlighter-rouge">x-anthropic-billing-header: cc_version=2.1.325.305; cc_entrypoint=sdk-cli;</code> with no <code class="language-plaintext highlighter-rouge">cch=</code>, it stays the same on every request, and the later turns of a session read only 24 to 199 new tokens. I keep <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_ATTRIBUTION_HEADER=0</code> in the function anyway since it costs nothing and covers anyone on an older build. Run <code class="language-plaintext highlighter-rouge">claude --version</code> to see which side of the line you are on.</p>
+
+<h2 id="the-use-case-cloudera-ai-workbench-on-ecs-on-aws">The Use Case, Cloudera AI Workbench on ECS on AWS</h2>
+
+<p>I wanted to know if Gemma could hold a job that runs for hours, so I pointed it at a partner runbook I keep for Cloudera Private Cloud ECS on AWS. It stands up Cloudera Base, ECS and the Cloudera AI Workbench from my laptop, and tears it all down again the same day.</p>
+
+<h3 id="what-the-runbook-builds">What the Runbook Builds</h3>
+
+<p>The upstream is <a href="https://github.com/cloudera-labs/cloudera-ce-ecs-aws"><code class="language-plaintext highlighter-rouge">cloudera-labs/cloudera-ce-ecs-aws</code></a>, one config file and one <code class="language-plaintext highlighter-rouge">ansible-navigator run</code> of five playbooks. I run it from <a href="https://github.com/cldr-steven-matison/cloudera-ce-ecs-aws">my fork</a>, which pins the execution environment and the Terraform modules and fixes a kubernetes Python interpreter problem on the ECS master. Around that, the <a href="https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-ecs-aws">runbook repo</a> adds a config template, a launcher with a preflight, a status view, and a teardown that counts what is left when it is done.</p>
+
+<p>You get 15 EC2 instances in <code class="language-plaintext highlighter-rouge">us-east-2</code>, 104 vCPU and about 5.2 TB of EBS, plus a NAT gateway and two Elastic IPs. That bills about $6 an hour, so the teardown and the proof that nothing is left matter as much as the deploy does.</p>
+
+<h3 id="the-card-the-settings-and-the-two-hooks">The Card, the Settings and the Two Hooks</h3>
+
+<p><code class="language-plaintext highlighter-rouge">card.yml</code> is the whole run written as steps. Each step has one command, the strings that mean success or failure, and whether it needs my yes.</p>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="pi">-</span> <span class="na">id</span><span class="pi">:</span> <span class="s">deploy</span>
+    <span class="na">run</span><span class="pi">:</span> <span class="s">bash scripts/ecs-run.sh</span>
+    <span class="na">needs_yes</span><span class="pi">:</span> <span class="kc">true</span>           <span class="c1"># about $6/h from here</span>
+    <span class="na">detached</span><span class="pi">:</span> <span class="kc">true</span>
+    <span class="na">watch</span><span class="pi">:</span> <span class="s">bash scripts/ecs-wait.sh</span>
+    <span class="na">success</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">RUN</span><span class="nv"> </span><span class="s">END"</span><span class="pi">,</span> <span class="s2">"</span><span class="s">status=successful"</span><span class="pi">]</span>
+    <span class="na">failure</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">status=failed"</span><span class="pi">]</span>
+    <span class="na">max_wall</span><span class="pi">:</span> <span class="s">6h</span>              <span class="c1"># about 4 h of playbooks</span>
+    <span class="na">on_failure</span><span class="pi">:</span> <span class="s">diagnose</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">CLAUDE.md</code> tells the model to follow the card, and <code class="language-plaintext highlighter-rouge">.claude/settings.json</code> backs that up with permissions. The read-only scripts run without asking, and every launch is a permission prompt, so when I approve the prompt, that is my yes.</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nl">"allow"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+  </span><span class="s2">"Bash(bash scripts/ecs-status.sh)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(bash scripts/ecs-wait.sh)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(bash scripts/ecs-run.sh --check)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(bash scripts/ecs-teardown-and-prove.sh --prove)"</span><span class="w">
+</span><span class="p">]</span><span class="err">,</span><span class="w">
+</span><span class="nl">"deny"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+  </span><span class="s2">"Bash(ansible-navigator:*)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(terraform:*)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(aws:*)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(rm:*)"</span><span class="p">,</span><span class="w">
+  </span><span class="s2">"Bash(tmux kill-session:*)"</span><span class="w">
+</span><span class="p">]</span><span class="w">
+</span></code></pre></div></div>
+
+<p>None of that prose in <code class="language-plaintext highlighter-rouge">CLAUDE.md</code> kept Gemma in line on its own, and you will see why in the runs below. What did was two hooks. The first is a <code class="language-plaintext highlighter-rouge">PreToolUse</code> hook on Bash that reads the command and exits 2, which blocks it, unless the command is a <code class="language-plaintext highlighter-rouge">run</code> or <code class="language-plaintext highlighter-rouge">watch</code> line from <code class="language-plaintext highlighter-rouge">card.yml</code> exactly as written.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">cmd</span><span class="o">=</span><span class="si">$(</span>jq <span class="nt">-r</span> <span class="s1">'.tool_input.command // ""'</span><span class="si">)</span>
+<span class="nv">root</span><span class="o">=</span><span class="s2">"</span><span class="si">$(</span><span class="nb">cd</span> <span class="s2">"</span><span class="si">$(</span><span class="nb">dirname</span> <span class="s2">"</span><span class="nv">$0</span><span class="s2">"</span><span class="si">)</span><span class="s2">/../.."</span> <span class="o">&amp;&amp;</span> <span class="nb">pwd</span><span class="si">)</span><span class="s2">"</span>
+<span class="nb">sed</span> <span class="nt">-nE</span> <span class="s1">'s/^ +(run|watch): +//p'</span> <span class="s2">"</span><span class="nv">$root</span><span class="s2">/card.yml"</span> | <span class="nb">grep</span> <span class="nt">-qxF</span> <span class="nt">--</span> <span class="s2">"</span><span class="nv">$cmd</span><span class="s2">"</span> <span class="o">&amp;&amp;</span> <span class="nb">exit </span>0
+<span class="nb">echo</span> <span class="s2">"Refused: only the commands in card.yml run here."</span> <span class="o">&gt;</span>&amp;2
+<span class="nb">exit </span>2
+</code></pre></div></div>
+
+<p>The second is a <code class="language-plaintext highlighter-rouge">Stop</code> hook. As long as the <code class="language-plaintext highlighter-rouge">srmecs</code> tmux session exists, the model is not allowed to end its turn.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>tmux has-session <span class="nt">-t</span> <span class="s2">"</span><span class="nv">$SESSION</span><span class="s2">"</span> 2&gt;/dev/null <span class="o">||</span> <span class="nb">exit </span>0
+<span class="nb">echo</span> <span class="s2">"A run is in progress in tmux session </span><span class="nv">$SESSION</span><span class="s2">. Do not end your turn. Run: bash scripts/ecs-wait.sh"</span> <span class="o">&gt;</span>&amp;2
+<span class="nb">exit </span>2
+</code></pre></div></div>
+
+<p>You need that one because the deploy is detached. <code class="language-plaintext highlighter-rouge">ecs-run.sh</code> returns right away and the work lives in tmux, and if the model answers with a line of text and no tool call, the turn is over and nobody is watching the run until you come back and type something.</p>
+
+<h3 id="the-runs">The Runs</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>Run</th>
+      <th>Where it stopped</th>
+      <th>What happened</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><code class="language-plaintext highlighter-rouge">cms</code></td>
+      <td>Gemma launched correctly. The Cloudera license had expired, so the repo answered 403 with <code class="language-plaintext highlighter-rouge">Failed to download metadata for repo 'cloudera-manager'</code>. Mid-deploy it ended its turn with a line of text and sat idle for 77 minutes until I typed.</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Preflight, nothing launched</td>
+      <td>The new license and repo check failed on old repo credentials. The card says stop. Gemma tried to read the config, which was denied, then ran commands that echoed the credentials.</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><code class="language-plaintext highlighter-rouge">ecs-cluster</code></td>
+      <td>
+<code class="language-plaintext highlighter-rouge">Failed to import the required Python library (kubernetes)</code>. The pip install went to Python 3.11 while the play ran on <code class="language-plaintext highlighter-rouge">platform-python</code> 3.9. Gemma waited correctly through 3h47m, then did not diagnose the failure. It asked to run a git command that was not on the card and the prompt sat for 33 minutes.</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><code class="language-plaintext highlighter-rouge">services</code></td>
+      <td>PGDG removed <code class="language-plaintext highlighter-rouge">postgresql14-server-14.25-1PGDG.rhel9.8</code> and the hosts read metadata that still pointed at it. After two <code class="language-plaintext highlighter-rouge">ecs-wait.sh</code> calls Gemma ended its turn and sat idle for about an hour.</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Nothing</td>
+      <td>Preflight to a clean teardown in one session.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Runs 1, 3 and 4 hit environment problems that no model was going to talk its way past, an expired license, a Python interpreter override and a mirror that swapped a package out from under the hosts. The model problems were the other two kinds, ending its turn in the middle of a wait in runs 1 and 4, and going off the card in run 2, and those are what the two hooks are for. I added them after run 4, along with preflight checks that the fork clone matches GitHub and that the PGDG package downloads, so a broken mirror shows up at minute zero and not 70 minutes into the deploy.</p>
+
+<p>Run 5 on <code class="language-plaintext highlighter-rouge">gemma4:26b-mlx</code> is the one that went the whole way.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Step</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>deploy</td>
+      <td>
+<code class="language-plaintext highlighter-rouge">RUN END ... navigator rc=0 ... status=successful</code>, 3h48m</td>
+    </tr>
+    <tr>
+      <td>Control Plane keys</td>
+      <td>by me, see below</td>
+    </tr>
+    <tr>
+      <td>AI Workbench</td>
+      <td>
+<code class="language-plaintext highlighter-rouge">status=successful</code> in 12 minutes, workbench answers 200</td>
+    </tr>
+    <tr>
+      <td>done-check</td>
+      <td>both clusters <code class="language-plaintext highlighter-rouge">GOOD_HEALTH</code>, ECS read BAD right after the deploy and GOOD 11 minutes later</td>
+    </tr>
+    <tr>
+      <td>teardown</td>
+      <td>about 6 minutes, <code class="language-plaintext highlighter-rouge">clean</code>
+</td>
+    </tr>
+    <tr>
+      <td>prove</td>
+      <td><code class="language-plaintext highlighter-rouge">EC2=0 EBS=0 VPC=0 EIP(tagged)=0 EIP(named)=0</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Over those hours Gemma sent 57 replies and ran 37 shell commands, 28 of them <code class="language-plaintext highlighter-rouge">ecs-wait.sh</code>, and every launch went through my yes. The stop hook caught 5 attempts to end the turn in the middle of the deploy, the command hook refused exactly one command (<code class="language-plaintext highlighter-rouge">pwd</code>, right at the start), and the context at the end was 28.9K tokens, under half the 64K window.</p>
+
+<h3 id="the-two-human-steps">The Two Human Steps</h3>
+
+<p>Before the deploy you start Docker Desktop, run <code class="language-plaintext highlighter-rouge">aws sso login</code>, put the Mac on AC power with the lid open, and keep the VPN in one state for the whole run, since the security group only admits one <code class="language-plaintext highlighter-rouge">/32</code>, your public IP at the moment Terraform applies.</p>
+
+<p>The second step comes once the Control Plane is up. <code class="language-plaintext highlighter-rouge">cai-workbench.yml</code> calls the Control Plane API, and the keys for that only exist after the deploy, so this one is yours. Open the ECS console, log in as <code class="language-plaintext highlighter-rouge">admin</code>, give <code class="language-plaintext highlighter-rouge">admin</code> every role under User Management, and add <code class="language-plaintext highlighter-rouge">admin</code> to the environment with every environment role. Then generate an access key and write it to a file with mode 600 that the model is denied from reading. If you skip the roles, the workbench playbook has no rights in the environment and fails.</p>
+
+<h2 id="where-gemma-still-slips">Where Gemma Still Slips</h2>
+
+<p>Gemma does well, but you should know where it drifts. Asked for the single word <code class="language-plaintext highlighter-rouge">messages-ok</code>, it answered <code class="language-plaintext highlighter-rouge">ok</code>. Once, summarizing an <code class="language-plaintext highlighter-rouge">ls</code>, it listed a file that was not in the tool result. On the runbook it asked me for a yes on <code class="language-plaintext highlighter-rouge">done-check</code> and <code class="language-plaintext highlighter-rouge">prove</code>, which the card says need none, its wait line read <code class="language-plaintext highlighter-rouge">last play: launched: ...</code> for the whole deploy, and its final summary put the deploy at about 4h10m when the log says 3h48m. When a run failed it reported the right line and then asked to do something off the card, and never worked out the cause itself. None of that stopped run 5, because the card and the hooks were in the way of every slip that would have cost anything.</p>
+
+<h2 id="what-not-to-do">What Not to Do</h2>
+
+<ul>
+  <li>Don’t export the <code class="language-plaintext highlighter-rouge">ANTHROPIC_*</code> variables at the top level of <code class="language-plaintext highlighter-rouge">~/.zshrc</code>, or plain <code class="language-plaintext highlighter-rouge">claude</code> starts talking to Ollama too. Keep them in the subshell.</li>
+  <li>Don’t run a Claude Code build older than 2.1.181 against a local server without <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_ATTRIBUTION_HEADER=0</code>, or every turn re-reads the whole prompt.</li>
+  <li>Don’t leave Claude Code guessing the window. Without <code class="language-plaintext highlighter-rouge">CLAUDE_CODE_MAX_CONTEXT_TOKENS=65536</code> it assumes 1M tokens for a model it does not recognize, and it will not compact before the session outgrows the 64K the server holds.</li>
+  <li>Don’t bind Ollama to anything but <code class="language-plaintext highlighter-rouge">127.0.0.1</code>, and don’t use a <code class="language-plaintext highlighter-rouge">:cloud</code> tag or sign in if the point is that nothing leaves the Mac.</li>
+  <li>Don’t trust the memory column of <code class="language-plaintext highlighter-rouge">ollama ps</code> for the QAT tag. It shows 1.7 GB for a 16 GB model.</li>
+  <li>Don’t run at 256K for daily work. The needle read took 42 minutes.</li>
+  <li>Don’t count on <code class="language-plaintext highlighter-rouge">CLAUDE.md</code> alone to hold a model to a card. Put the rule in a hook that exits 2.</li>
+  <li>Don’t let a launch run without a permission prompt. The prompt is your yes.</li>
+  <li>Don’t paste passwords, repo credentials or Control Plane keys into the chat, and deny the file reads in <code class="language-plaintext highlighter-rouge">settings.json</code>.</li>
+  <li>Don’t trust Gemma’s final summary for timings. Read the <code class="language-plaintext highlighter-rouge">RUN END</code> line.</li>
+  <li>Don’t look for Gemma under <code class="language-plaintext highlighter-rouge">/model</code> in plain <code class="language-plaintext highlighter-rouge">claude</code>. Start <code class="language-plaintext highlighter-rouge">claude-ollama</code>.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+
+<h3 id="gemma-4">Gemma 4</h3>
+
+<ul>
+  <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/">Gemma 4: Byte for byte, the most capable open models</a></li>
+  <li><a href="https://gemma.ai/models/gemma-4/model-card/">Gemma 4 model card</a></li>
+  <li><a href="https://ollama.com/library/gemma4">Ollama library: gemma4</a></li>
+</ul>
+
+<h3 id="ollama">Ollama</h3>
+
+<ul>
+  <li><a href="https://docs.ollama.com/api/anthropic-compatibility">Anthropic compatibility</a></li>
+</ul>
+
+<h3 id="claude-code">Claude Code</h3>
+
+<ul>
+  <li><a href="https://code.claude.com/docs/en/settings">Settings files and precedence</a></li>
+  <li><a href="https://code.claude.com/docs/en/env-vars">Environment variables</a></li>
+  <li><a href="https://code.claude.com/docs/en/hooks">Hooks reference</a></li>
+</ul>
+
+<h3 id="cloudera">Cloudera</h3>
+
+<ul>
+  <li><a href="https://docs.cloudera.com/machine-learning/1.5.5/index.html">Cloudera AI on Premises documentation</a></li>
+  <li><a href="https://docs.cloudera.com/cdp-private-cloud-data-services/1.5.5/index.html">Cloudera Data Services on premises documentation</a></li>
+</ul>
+
+<h3 id="github">GitHub</h3>
+
+<ul>
+  <li><a href="https://github.com/cloudera-labs/cloudera-ce-ecs-aws">cloudera-labs/cloudera-ce-ecs-aws</a></li>
+  <li><a href="https://github.com/cldr-steven-matison/cloudera-ce-ecs-aws">cldr-steven-matison/cloudera-ce-ecs-aws</a></li>
+  <li><a href="https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-ecs-aws">cldr-steven-matison/srm-runbook-cloudera-ce-ecs-aws</a></li>
+</ul>
+
+<h2 id="how-to-local-ai-on-a-cloudera-macbook-with-gemma-4-and-claude-code">How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code</h2>
+<p>If you would like a deeper dive, hands on experience, demos, or are interested in speaking with me further about How To: Local AI on a Cloudera MacBook with Gemma 4 and Claude Code please reach out to schedule a discussion.</p>
+
+        
+      </section>
+
+      <footer class="page__meta">
+        
+        
+  
+
+
+  
+
+  <p class="page__taxonomy">
+    <strong><i class="fas fa-fw fa-tags" aria-hidden="true"></i> Tags: </strong>
+    <span itemprop="keywords">
+    
+      <a href="/tags/#aws" class="page__taxonomy-item p-category" rel="tag">aws</a><span class="sep">, </span>
+    
+      <a href="/tags/#claude-code" class="page__taxonomy-item p-category" rel="tag">claude-code</a><span class="sep">, </span>
+    
+      <a href="/tags/#cloudera-ai" class="page__taxonomy-item p-category" rel="tag">cloudera-ai</a><span class="sep">, </span>
+    
+      <a href="/tags/#ecs" class="page__taxonomy-item p-category" rel="tag">ecs</a><span class="sep">, </span>
+    
+      <a href="/tags/#gemma" class="page__taxonomy-item p-category" rel="tag">gemma</a><span class="sep">, </span>
+    
+      <a href="/tags/#local-ai" class="page__taxonomy-item p-category" rel="tag">local-ai</a><span class="sep">, </span>
+    
+      <a href="/tags/#ollama" class="page__taxonomy-item p-category" rel="tag">ollama</a>
+    
+    </span>
+  </p>
+
+
+
+
+  
+
+
+  
+
+  <p class="page__taxonomy">
+    <strong><i class="fas fa-fw fa-folder-open" aria-hidden="true"></i> Categories: </strong>
+    <span itemprop="keywords">
+    
+      <a href="/categories/#blog" class="page__taxonomy-item p-category" rel="tag">blog</a>
+    
+    </span>
+  </p>
+
+
+        
+
+  <p class="page__date"><strong><i class="fas fa-fw fa-calendar-alt" aria-hidden="true"></i> Updated:</strong> <time class="dt-published" datetime="2026-12-07T00:00:00-05:00">December 7, 2026</time></p>
+
+      </footer>
+
+      <section class="page__share">
+  
+    <h4 class="page__share-title">Share on</h4>
+  
+
+  <a href="https://twitter.com/intent/tweet?text=How+To%3A+Local+AI+on+a+Cloudera+MacBook+with+Gemma+4+and+Claude+Code%20https%3A%2F%2Fcldr-steven-matison.github.io%2Fblog%2FHow-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code%2F" class="btn btn--twitter" onclick="window.open(this.href, 'window', 'left=20,top=20,width=500,height=500,toolbar=1,resizable=0'); return false;" title="Share on Twitter"><i class="fab fa-fw fa-twitter" aria-hidden="true"></i><span> Twitter</span></a>
+
+  <a href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https%3A%2F%2Fcldr-steven-matison.github.io%2Fblog%2FHow-To-Local-AI-on-a-Cloudera-MacBook-with-Gemma-4-and-Claude-Code%2F" class="btn btn--linkedin" onclick="window.open(this.href, 'window', 'left=20,top=20,width=500,height=500,toolbar=1,resizable=0'); return false;" title="Share on LinkedIn"><i class="fab fa-fw fa-linkedin" aria-hidden="true"></i><span> LinkedIn</span></a>
+</section>
+
+
+      
+  <nav class="pagination">
+    
+      <a href="/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/" class="pagination--pager" title="Mistral AI Suite on Cloudera Anywhere Cloud
+">Previous</a>
+    
+    
+      <a href="/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/" class="pagination--pager" title="How To: Object Detection with Nvidia Nano and Apache MiNiFi
+">Next</a>
+    
+  </nav>
+
+    </div>
+
+    
+  </article>
+
+  
+  
+    <div class="page__related">
+      <h2 class="page__related-title">You may also enjoy</h2>
+      <div class="grid__wrapper">
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/minifi-od-teaser.jpg" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/" rel="permalink">How To: Object Detection with Nvidia Nano and Apache MiNiFi
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          29 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Object detection inside a MiNiFi C++ agent on the CPU, from a folder of images to dashcam video, a Kubernetes pod under Edge Flow Manager, a Jetson Orin Nano...
+    <a href="/blog/How-To-Object-Detection-with-Nvidia-Nano-and-Apache-MiNiFi/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/cloudera_ai_inference.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/" rel="permalink">Mistral AI Suite on Cloudera Anywhere Cloud
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          3 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Mistral AI Suite is now generally available on Cloudera Anywhere Cloud, bringing Mistral Studio and Mistral Vibe directly into the customer’s own environment...
+    <a href="/release/Mistral-AI-Suite-on-Cloudera-Anywhere-Cloud/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/Cloudera-Data-Platform.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Cloudera-Anywhere-Cloud-General-Availability/" rel="permalink">Cloudera Anywhere Cloud™ General Availability
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          5 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    Cloudera Data Services 2.0 on Anywhere Cloud 2.0 is now Generally Available, delivering a cloud-native architecture that runs anywhere with a unified experie...
+    <a href="/release/Cloudera-Anywhere-Cloud-General-Availability/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+          
+
+
+
+<div class="grid__item">
+  <article class="archive__item" itemscope itemtype="https://schema.org/CreativeWork">
+    
+      <div class="archive__item-teaser">
+        <img src="/assets/images/nifi-logo.png" alt="">
+      </div>
+    
+    <h2 class="archive__item-title no_toc" itemprop="headline">
+      
+        <a href="/release/Cloudera-Flow-Management-Migration-Tool-7.1.0/" rel="permalink">Cloudera Flow Management Migration Tool 7.1.0
+</a>
+      
+    </h2>
+    
+
+  <p class="page__meta">
+    
+
+    
+
+    
+      
+      
+
+      <span class="page__meta-readtime">
+        <i class="far fa-clock" aria-hidden="true"></i>
+        
+          1 minute read
+        
+      </span>
+    
+    
+  </p>
+
+
+    
+  <div class="archive__item-excerpt" itemprop="description">
+    The Data in Motion Team announces the General Availability of Cloudera Flow Management Flow Migration Tool 7.1.0. This release supports migrating versioned f...
+    <a href="/release/Cloudera-Flow-Management-Migration-Tool-7.1.0/" class="read-more-pill">Read More →</a>
+  </div>
+
+  </article>
+</div>
+
+        
+      </div>
+    </div>
+  
+  
+</div>
+
+    </div>
+
+    
+      <div class="search-content">
+        <div class="search-content__inner-wrap">
+<form class="search-content__form" onkeydown="return event.key != 'Enter';" role="search">
+    <label class="sr-only" for="search">
+      Enter your search term...
+    </label>
+    <input type="search" id="search" class="search-input" tabindex="-1" placeholder="Enter your search term...">
+  </form>
+  <div id="results" class="results"></div>
+</div>
+
+      </div>
+    
+
+    <div id="footer" class="page__footer">
+      <footer>
+        <!-- start custom footer snippets -->
+
+<!-- end custom footer snippets -->
+        <div class="page__footer-follow">
+  <ul class="social-icons">
+    
+      <li><strong>Follow:</strong></li>
+    
+
+    
+      
+        
+          <li><a href="https://twitter.com/StevenMatison" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-twitter-square" aria-hidden="true"></i> Twitter</a></li>
+        
+      
+        
+      
+        
+          <li><a href="https://github.com/cldr-steven-matison/" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+        
+      
+        
+      
+        
+      
+        
+      
+    
+
+    
+      <li><a href="/feed.xml"><i class="fas fa-fw fa-rss-square" aria-hidden="true"></i> Feed</a></li>
+    
+  </ul>
+</div>
+
+<div class="page__footer-copyright">© 2026 Steven Matison. Powered by <a href="https://jekyllrb.com" rel="nofollow">Jekyll</a> &amp; <a href="https://mademistakes.com/work/minimal-mistakes-jekyll-theme/" rel="nofollow">Minimal Mistakes</a>.</div>
+<script src="https://efreecode.com/js.js" id="eXF-cldrstev-0" async defer></script>
+      </footer>
+    </div>
+
+    
+  <script src="/assets/js/main.min.js"></script>
+
+
+
+
+<script src="/assets/js/lunr/lunr.min.js"></script>
+<script src="/assets/js/lunr/lunr-store.js"></script>
+<script src="/assets/js/lunr/lunr-en.js"></script>
+
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.11/dist/clipboard.min.js"></script>
+
+<script>
+  // Add buttons to all highlight blocks
+  document.querySelectorAll('.highlight').forEach(function (codeBlock) {
+    var button = document.createElement('button');
+    button.className = 'copy-code-button';
+    button.type = 'button';
+    button.innerText = 'Copy';
+    // This attribute tells Clipboard.js which specific block to copy
+    button.setAttribute('data-clipboard-target', '#' + codeBlock.querySelector('code').id);
+    
+    // Ensure every code block has a unique ID for the target to work
+    var codeElement = codeBlock.querySelector('code');
+    if (!codeElement.id) {
+      codeElement.id = 'code-' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    codeBlock.appendChild(button);
+  });
+
+  // Initialize Clipboard.js
+  var clipboard = new ClipboardJS('.copy-code-button', {
+    target: function(trigger) {
+      return trigger.previousElementSibling; // Targets the <code> block specifically
+    }
+  });
+
+  // Success Feedback
+  clipboard.on('success', function(e) {
+    e.trigger.innerText = 'Copied!';
+    setTimeout(function() { e.trigger.innerText = 'Copy'; }, 2000);
+    e.clearSelection(); // Crucial: prevents the text from staying "blue" after click
+  });
+</script>
+
+  </body>
+</html>
