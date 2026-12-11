@@ -1,21 +1,28 @@
-- name: "srm-runbook-cloudera-ce-ecs-aws"
-  description: "Step-card runbook: Cloudera Private Cloud ECS and AI Workbench on AWS from a Mac, driven by Claude Code or a local model"
-  url: "https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-ecs-aws"
-  size: 51
+- name: "srm-runbook-cloudera-ce-aws"
+  description: "Step-card runbook: Cloudera Base CE (Ozone + NiFi) on AWS from a Mac, driven by Claude Code or a local model"
+  url: "https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-aws"
+  size: 29
   lang: "Shell"
-  updated: "2026-12-08"
+  updated: "2026-12-10"
+  fork: false
+- name: "trino-demo"
+  description: "Provision a Trino Virtual Warehouse on Cloudera Data Warehouse (CDW) with a single cloudera.cloud Ansible playbook."
+  url: "https://github.com/cldr-steven-matison/trino-demo"
+  size: 10
+  lang: ""
+  updated: "2026-12-10"
   fork: false
 - name: "iceberg-rest-catalog-demo"
   description: "Read Iceberg tables from the Cloudera DataLake HMS through its REST Catalog with Spark, EMR, Athena, Flink and NiFi"
   url: "https://github.com/cldr-steven-matison/iceberg-rest-catalog-demo"
   size: 1642
   lang: "Shell"
-  updated: "2026-12-08"
+  updated: "2026-12-10"
   fork: false
-- name: "srm-runbook-cloudera-ce-aws"
-  description: "Step-card runbook: Cloudera Base CE (Ozone + NiFi) on AWS from a Mac, driven by Claude Code or a local model"
-  url: "https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-aws"
-  size: 29
+- name: "srm-runbook-cloudera-ce-ecs-aws"
+  description: "Step-card runbook: Cloudera Private Cloud ECS and AI Workbench on AWS from a Mac, driven by Claude Code or a local model"
+  url: "https://github.com/cldr-steven-matison/srm-runbook-cloudera-ce-ecs-aws"
+  size: 51
   lang: "Shell"
   updated: "2026-12-08"
   fork: false
@@ -43,7 +50,7 @@
 - name: "cldr-steven-matison.github.io"
   description: "My github pages for Cloudera"
   url: "https://github.com/cldr-steven-matison/cldr-steven-matison.github.io"
-  size: 196610
+  size: 196611
   lang: "HTML"
   updated: "2026-11-12"
   fork: false
@@ -53,13 +60,6 @@
   size: 21593
   lang: "Python"
   updated: "2026-11-11"
-  fork: false
-- name: "trino-demo"
-  description: "Provision a Trino Virtual Warehouse on Cloudera Data Warehouse (CDW) with a single cloudera.cloud Ansible playbook."
-  url: "https://github.com/cldr-steven-matison/trino-demo"
-  size: 10
-  lang: ""
-  updated: "2026-11-05"
   fork: false
 - name: "cloudera-ce-ecs-aws"
   description: ""
