@@ -165,18 +165,18 @@ Two things I got wrong here that are worth stealing. First, a FlowFile on this a
 
 Five apps, each in its own public repo, all built on the kit and simulator described above:
 
-- [`amoled-hello`](https://github.com/TunaStreetTest/amoled-hello) — the minimal template: one label on a black screen. Start here.
-- [`amoled-xviewer`](https://github.com/TunaStreetTest/amoled-xviewer) — swipe an X feed one card at a time, tap to like.
-- [`amoled-tminus`](https://github.com/TunaStreetTest/amoled-tminus) — the next rocket launch, counting down.
-- [`amoled-racing`](https://github.com/TunaStreetTest/amoled-racing) — a driving game, because the panel deserved one.
-- [`amoled-agent`](https://github.com/TunaStreetTest/amoled-agent) — the EFM agent's own heartbeat and processor status, on the device it's running on.
+- [`amoled-hello`](https://github.com/TunaStarlink/amoled-hello) — the minimal template: one label on a black screen. Start here.
+- [`amoled-xviewer`](https://github.com/TunaStarlink/amoled-xviewer) — swipe an X feed one card at a time, tap to like.
+- [`amoled-tminus`](https://github.com/TunaStarlink/amoled-tminus) — the next rocket launch, counting down.
+- [`amoled-racing`](https://github.com/TunaStarlink/amoled-racing) — a driving game, because the panel deserved one.
+- [`amoled-agent`](https://github.com/TunaStarlink/amoled-agent) — the EFM agent's own heartbeat and processor status, on the device it's running on.
 
 | | | |
 |:-:|:-:|:-:|
 | ![X viewer](/assets/images/tunastreet.xviewer.png) | ![T-minus](/assets/images/tunastreet.tminus.png) | ![Racing](/assets/images/tunastreet.racing.png) |
 | swipe a feed, tap to like | the next launch, counting down | and a driving game |
 
-The platform, the UI kit, the simulator and the flash tooling all live in [`waveshare-devices`](https://github.com/TunaStreetTest/waveshare-devices).
+The platform, the UI kit, the simulator and the flash tooling all live in [`waveshare-devices`](https://github.com/TunaStarlink/waveshare-devices).
 
 ## Where this goes next: stop flashing entirely
 
@@ -199,12 +199,12 @@ A `.bpk` package is **just a ZIP** with a `manifest.json` at its root, named `<p
 
 ## Resources
 
-- [`waveshare-devices`](https://github.com/TunaStreetTest/waveshare-devices) — the platform, UI kit, simulator and flash tooling.
-- [`amoled-racing`](https://github.com/TunaStreetTest/amoled-racing) — the driving game source.
-- [`amoled-hello`](https://github.com/TunaStreetTest/amoled-hello) — the minimal app template.
-- [`amoled-xviewer`](https://github.com/TunaStreetTest/amoled-xviewer) — swipe an X feed, tap to like.
-- [`amoled-tminus`](https://github.com/TunaStreetTest/amoled-tminus) — the next rocket launch, counting down.
-- [`amoled-agent`](https://github.com/TunaStreetTest/amoled-agent) — the EFM agent's heartbeat and processor status.
+- [`waveshare-devices`](https://github.com/TunaStarlink/waveshare-devices) — the platform, UI kit, simulator and flash tooling.
+- [`amoled-racing`](https://github.com/TunaStarlink/amoled-racing) — the driving game source.
+- [`amoled-hello`](https://github.com/TunaStarlink/amoled-hello) — the minimal app template.
+- [`amoled-xviewer`](https://github.com/TunaStarlink/amoled-xviewer) — swipe an X feed, tap to like.
+- [`amoled-tminus`](https://github.com/TunaStarlink/amoled-tminus) — the next rocket launch, counting down.
+- [`amoled-agent`](https://github.com/TunaStarlink/amoled-agent) — the EFM agent's heartbeat and processor status.
 
 ## {{ page.title }}
 If you would like a deeper dive, hands on experience, demos, or are interested in speaking with me further about {{ page.title }} please reach out to schedule a discussion.
