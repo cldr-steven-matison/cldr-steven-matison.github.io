@@ -8,7 +8,7 @@
 - name: "NiFi2-Processor-Playground"
   description: "A place to play around with NiFi 2.0 Processors"
   url: "https://github.com/cldr-steven-matison/NiFi2-Processor-Playground"
-  size: 703
+  size: 743
   lang: "Python"
   updated: "2026-12-14"
   fork: false
@@ -57,7 +57,7 @@
 - name: "cldr-steven-matison.github.io"
   description: "My github pages for Cloudera"
   url: "https://github.com/cldr-steven-matison/cldr-steven-matison.github.io"
-  size: 196616
+  size: 196625
   lang: "HTML"
   updated: "2026-11-12"
   fork: false
